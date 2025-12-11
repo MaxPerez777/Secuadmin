@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>MetaQare ACAI — Sabiduría de Masas</title>
+  <style>
+    /* --- ESTÉTICA EXACTA (MetaQare Dark) --- */
+    :root{
+      --mq-aqua:#50B6FF; --mq-turq:#2DCCCD; --mq-blue:#13599B;
+      --ink:#0b1020; --bg:#05070b; --muted:#a9b3c5; --border:rgba(255,255,255,0.08);
+      --amber:#F5C451; --red:#FF5A5A;
+      --glow: 0 10px 24px rgba(80,182,255,.25), inset 0 0 0 1px rgba(45,204,205,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:radial-gradient(circle at 15% -10%, rgba(45,204,205,.18), transparent 45%),
+                 radial-gradient(circle at 110% 20%, rgba(80,182,255,.12), transparent 40%),
+                 #070a0f;
+      color:#f2f6ff;
+      font-family:ui-sans-serif,system-ui,-apple-system,Inter,Roboto,Helvetica,Arial;
+      min-height: 100vh; overflow-y: scroll;
+    }
+    header{
+      position:sticky;top:0; background:rgba(7,10,15,0.88); backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--border); z-index:100;
+    }
+    .wrap{max-width:1100px;margin:0 auto;padding:14px 18px}
+    .brand{display:flex;gap:12px;align-items:center; cursor:pointer}
+    .logo{
+      width:34px;height:34px;border-radius:50%;
+      background:conic-gradient(from 180deg, var(--mq-turq), var(--mq-aqua), var(--mq-blue), var(--mq-turq));
+      box-shadow:inset 0 0 12px rgba(255,255,255,0.35)
+    }
+    .title{font-size:20px;font-weight:800;letter-spacing:.1px}
+    .subtitle{font-size:12px;color:#a9b3c5}
+
+    /* INPUT STYLES */
+    .input-panel {
+       background:rgba(0,0,0,0.32); border:1px solid var(--border); border-radius:14px; 
+       padding:15px; margin-top:20px;
+    }
+    .input-box {
+      width: 100%; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; color: #fff; font-family: inherit; font-size: 13px;
+      resize: vertical; outline: none; transition: border-color 0.2s;
+    }
+    .input-box:focus { border-color: var(--mq-turq); }
+    
+    .tags-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 20px; }
+    .tag-btn {
+      background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px 10px; font-size: 11px; color: #cfe9ff; cursor: pointer;
+      border:1px solid var(--border); transition: all 0.2s;
+    }
+    .tag-btn:hover { background: rgba(80,182,255,0.1); border-color: var(--mq-aqua); }
+    
+    .btn{
+      border:none;border-radius:12px;padding:10px 20px; font-weight:800;cursor:pointer;
+      background:linear-gradient(90deg,var(--mq-turq),var(--mq-aqua)); color:#001018;
+      box-shadow:0 6px 16px rgba(80,182,255,.35); font-size:13px; width:100%;
+    }
+
+    /* VISUALIZATION GRID */
+    .viz-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 20px; }
+    @media(min-width: 900px) { .viz-grid { grid-template-columns: 1fr 1fr; } }
+    
+    .mapWrap { 
+        background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:16px; 
+        overflow:hidden; display: flex; flex-direction: column; height: 450px;
+        position: relative;
+    }
+    .mapHeader { padding:10px 14px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; z-index: 10; background:rgba(5,7,11,0.8); }
+    .mapTitle { font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:0.5px; color: var(--mq-aqua); }
+    .mapSub { font-size:10px; color:var(--muted); opacity:0.8; }
+    .mapViewport { flex:1; position:relative; overflow:hidden; cursor: grab; }
+    .mapViewport:active { cursor: grabbing; }
+
+    /* SVG STYLES */
+    .viz-svg { width: 100%; height: 100%; display:block; }
+    .dot { transition: fill 0.3s ease; stroke: #fff; stroke-width: 1px; }
+    .dot:hover { stroke-width: 2px; r: 12 !important; }
+    
+    .grid-line { stroke: rgba(255,255,255,0.05); stroke-width: 1; stroke-dasharray: 4; }
+    .axis-text { fill: var(--muted); font-size: 9px; text-transform: uppercase; user-select: none; }
+    
+    /* LIST STYLES */
+    .list{display:flex;flex-direction:column;gap:10px;margin:20px 0 26px}
+    .row{
+      --matchColor: var(--mq-aqua); position:relative; display:grid; grid-template-columns:58px 1fr auto;
+      gap:12px; background:linear-gradient(180deg, rgba(19,89,155,0.14), rgba(11,16,24,0.78));
+      border:1px solid var(--border); border-radius:16px; padding:12px 14px;
+      transition:transform .08s ease, box-shadow .2s ease; overflow:hidden;
+    }
+    .row:hover{transform:translateY(-1px);box-shadow:var(--glow);border-color:rgba(80,182,255,.35)}
+    .avatar{
+      width:58px;height:58px;border-radius:14px;
+      background:radial-gradient(60% 60% at 30% 30%, rgba(255,255,255,.5), var(--matchColor)),
+                  linear-gradient(180deg, rgba(45,204,205,.18), rgba(80,182,255,.12));
+      display:flex;align-items:center;justify-content:center; font-weight:900;color:#001018;font-size:15px;
+    }
+    .meta-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .name{font-weight:900}
+    .spec{font-size:12px;color:#cfe9ff}
+    .badge{font-size:11px;color:#001018;background:linear-gradient(90deg,var(--mq-turq),var(--mq-aqua));padding:6px 8px;border-radius:999px;font-weight:800}
+    .kpis{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
+    .kpi{font-size:12px;color:#cfe9ff;border:1px solid var(--border);padding:4px 8px;border-radius:999px}
+    .bar{height:6px;border-radius:999px;background:#0f1520;border:1px solid var(--border);overflow:hidden;margin-top:6px}
+    .bar > span{display:block;height:100%;width:0%;background:var(--matchColor);}
+    .summary{font-size:14px;color:#eaf3ff;opacity:.9;margin-top:6px;line-height:1.4}
+    
+    /* DETAIL STYLES */
+    .detail{grid-column:1/-1;margin-top:10px;overflow:hidden;max-height:0;transition:max-height .28s ease;border-top:1px dashed var(--border)}
+    .row.expanded .detail{max-height:1200px}
+    .detail-inner{padding-top:12px}
+    .detail-card{background:linear-gradient(180deg, rgba(19,89,155,0.20), rgba(11,16,24,0.92));border:1px solid var(--border);border-radius:16px;padding:14px;display:grid;gap:14px;grid-template-columns:1fr}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .field{font-size:12px;color:#cfe9ff;border:1px solid var(--border);border-radius:10px;padding:10px;line-height:1.35;background:rgba(255,255,255,0.02)}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    
+    /* LOADER */
+    .loader-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(5,7,11,0.95); z-index: 200; display: none; align-items: center; justify-content: center; flex-direction: column; }
+    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-left-color: var(--mq-aqua); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    
+    /* TOOLTIP */
+    .tooltip{position:absolute;pointer-events:none;background:#0b1018;border:1px solid var(--border);padding:8px 10px;border-radius:10px;font-size:12px;color:#eaf3ff;box-shadow:var(--glow);display:none;z-index:999}
+
+    /* ZOOM CONTROLS */
+    .mapTools { display:flex; gap:5px; }
+    .tool-btn { background: rgba(255,255,255,0.05); border:1px solid var(--border); color:#fff; width:24px; height:24px; border-radius:4px; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center;}
+    .tool-btn:hover { background: rgba(255,255,255,0.1); }
+
+    @media (min-width:900px){.detail-card{grid-template-columns:1.2fr 1fr}}
+    @media (max-width:860px){ .row{grid-template-columns:48px 1fr auto} .avatar{width:48px;height:48px} .grid2{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand" onclick="location.reload()">
+      <div class="logo"></div>
+      <div>
+        <div class="title">MetaQare ACAI — Sabiduría de Masas</div>
+        <div class="subtitle">Orquestador de Consenso Clínico IA</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  
+  <section id="inputView">
+    <div class="input-panel">
+        <h3 style="margin:0 0 10px; font-size:14px; color:var(--mq-aqua); text-transform:uppercase">Nueva Interconsulta</h3>
+        <form id="acaiForm">
+            <textarea id="patientText" class="input-box" style="height: 120px;" placeholder="Describa el caso clínico aquí..." required></textarea>
+            
+            <div class="tags-row">
+                <div class="tag-btn" onclick="addTag('PERFIL')">+ PERFIL</div>
+                <div class="tag-btn" onclick="addTag('MOTIVO')">+ MOTIVO</div>
+                <div class="tag-btn" onclick="addTag('HISTORIA')">+ HISTORIA</div>
+                <div class="tag-btn" onclick="addTag('ANTECEDENTES')">+ ANTECEDENTES</div>
+            </div>
+
+            <button type="submit" class="btn">Analizar Consenso Global</button>
+        </form>
+    </div>
+  </section>
+
+  <div class="loader-overlay" id="loader">
+    <div class="spinner"></div>
+    <div style="font-weight:bold">Consultando Especialistas...</div>
+    <div style="font-size:12px; color:#a9b3c5">Comparando diagnósticos y tratamientos</div>
+  </div>
+
+  <section id="resultsView" style="display:none">
+    
+    <div style="margin:20px 0; display:flex; gap:15px; align-items:center; background:rgba(45,204,205,0.05); border:1px solid var(--mq-turq); padding:15px; border-radius:12px">
+        <div style="text-align:center">
+             <div style="font-size:28px; font-weight:900; color:var(--mq-turq)" id="globalScore">--%</div>
+             <div style="font-size:10px; color:var(--mq-aqua); text-transform:uppercase; font-weight:700">Consenso</div>
+        </div>
+        <div style="border-left:1px solid var(--border); padding-left:15px">
+            <div style="font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:4px">Resumen del Análisis</div>
+            <div id="globalSummary" style="font-size:13px; line-height:1.4">Calculando...</div>
+        </div>
+    </div>
+
+    <div class="viz-grid">
+        
+        <div class="mapWrap">
+            <div class="mapHeader">
+                <div>
+                    <div class="mapTitle">Coordenadas de Concordancia</div>
+                    <div class="mapSub">Eje X: Diagnóstico • Eje Y: Tratamiento</div>
+                </div>
+                <div class="mapTools">
+                    <button class="tool-btn" onclick="zoomViz('scatter', 1.2)">+</button>
+                    <button class="tool-btn" onclick="zoomViz('scatter', 0.8)">-</button>
+                    <button class="tool-btn" onclick="resetViz('scatter')">R</button>
+                </div>
+            </div>
+            <div class="mapViewport" id="vp-scatter">
+                <svg id="scatterSvg" class="viz-svg" viewBox="0 0 500 350"></svg>
+            </div>
+            <div style="font-size:10px; color:var(--muted); text-align:center; padding-bottom:8px; background:rgba(0,0,0,0.2)">
+                Color: Gravedad • Estrella: Consenso Ideal (100%)
+            </div>
+        </div>
+
+        <div class="mapWrap">
+            <div class="mapHeader">
+                <div>
+                    <div class="mapTitle">Mapa de Áreas (Treemap)</div>
+                    <div class="mapSub">Tamaño = Nivel de Concordancia</div>
+                </div>
+                <div class="mapTools">
+                    <button class="tool-btn" onclick="zoomViz('tree', 1.2)">+</button>
+                    <button class="tool-btn" onclick="zoomViz('tree', 0.8)">-</button>
+                    <button class="tool-btn" onclick="resetViz('tree')">R</button>
+                </div>
+            </div>
+            <div class="mapViewport" id="vp-tree">
+                <svg id="treemapSvg" class="viz-svg" viewBox="0 0 500 350"></svg>
+            </div>
+            <div style="font-size:10px; color:var(--muted); text-align:center; padding-bottom:8px; background:rgba(0,0,0,0.2)">
+                Color: Especialidad • Rectángulos ajustados por relevancia
+            </div>
+        </div>
+
+    </div>
+
+    <h3 style="margin:30px 0 10px; font-size:16px; color:var(--mq-aqua); letter-spacing:1px; text-transform:uppercase">Detalle de Informes</h3>
+    <div id="list" class="list"></div>
+    
+    <button class="btn" style="background:transparent; border:1px solid var(--border); margin-top:10px" onclick="location.reload()">Nueva Consulta</button>
+
+  </section>
+</main>
+
+<div id="tip" class="tooltip"></div>
+
+<script>
+/* --- CONFIG --- */
+const WEBHOOK_URL = 'https://sistemas2.app.n8n.cloud/webhook/ACAI2'; 
+
+/* --- UTILS --- */
+const patientText = document.getElementById('patientText');
+function addTag(t) { patientText.value += `\n**${t}:** `; patientText.focus(); }
+function flagEmoji(cc){ const m={CH:"🇨🇭",GB:"🇬🇧",ES:"🇪🇸",US:"🇺🇸",IT:"🇮🇹",PL:"🇵🇱",DE:"🇩🇪",FR:"🇫🇷"}; return m[cc]||"🌐"; }
+function colorBy(v){ const hue = 210 * Math.max(0, Math.min(1, v)); return `hsl(${hue},85%,55%)`; }
+function specColor(spec){
+    const s = (spec||'').toLowerCase();
+    if(s.includes('cardio')) return '#13599B'; 
+    if(s.includes('neuro')) return '#7B61FF'; 
+    if(s.includes('nefro')) return '#F5C451'; 
+    if(s.includes('trauma')) return '#FF5A5A'; 
+    if(s.includes('interna')) return '#2DCCCD'; 
+    return '#50B6FF'; 
+}
+
+/* --- LOGIC --- */
+let data = [];
+// Zoom State
+const viewState = {
+    scatter: { scale: 1, x: 0, y: 0, dragging: false, startX: 0, startY: 0 },
+    tree: { scale: 1, x: 0, y: 0, dragging: false, startX: 0, startY: 0 }
+};
+
+document.getElementById('acaiForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    document.getElementById('loader').style.display = 'flex';
+    
+    try {
+        const res = await fetch(WEBHOOK_URL, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ patient_data: patientText.value })
+        });
+        
+        if(!res.ok) throw new Error("Error conectando con N8N");
+        
+        let json = await res.json();
+        
+        // --- PARSEO ROBUSTO DEL JSON ---
+        if(Array.isArray(json) && json.length > 0) json = json[0];
+        if(json.output) json = json.output;
+        if(json.body) json = json.body;
+
+        if(!json.agents) throw new Error("JSON incorrecto: falta clave 'agents'");
+
+        data = json.agents;
+        
+        // Metadata
+        if(json.analysis_metadata) {
+            document.getElementById('globalScore').textContent = (json.analysis_metadata.global_concordance || 0) + '%';
+            document.getElementById('globalSummary').textContent = json.analysis_metadata.summary;
+        }
+
+        // Render
+        document.getElementById('inputView').style.display='none';
+        document.getElementById('loader').style.display='none';
+        document.getElementById('resultsView').style.display='block';
+        
+        renderScatter();
+        renderTreemap();
+        renderList();
+        
+        // Init Zoom interactions
+        initZoom('scatter');
+        initZoom('tree');
+
+    } catch(err) {
+        alert("Error: " + err.message);
+        document.getElementById('loader').style.display='none';
+    }
+});
+
+/* --- VIZ 1: SCATTER PLOT --- */
+function renderScatter() {
+    const svg = document.getElementById('scatterSvg');
+    svg.innerHTML = '';
+    const W = 500, H = 350, pad = 40;
+    
+    // Create container group for zooming
+    const container = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    container.id = "scatter-content";
+    svg.appendChild(container);
+
+    // Grid & Axis
+    let html = `
+        <rect x="0" y="0" width="${W}" height="${H}" fill="transparent" />
+        <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="rgba(255,255,255,0.2)" />
+        <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="rgba(255,255,255,0.2)" />
+        
+        <rect x="${W-pad-60}" y="${pad}" width="60" height="60" fill="rgba(45,204,205,0.08)" rx="30" />
+        
+        <text x="${W/2}" y="${H-10}" fill="#8b9bb4" font-size="9" text-anchor="middle">DIAGNÓSTICO (0-100)</text>
+        <text x="12" y="${H/2}" fill="#8b9bb4" font-size="9" text-anchor="middle" transform="rotate(-90,12,${H/2})">TRATAMIENTO</text>
+    `;
+    
+    // Añadimos grid lines para referencia
+    for(let i=1; i<5; i++){
+        let pos = pad + (i*0.2)*(W-2*pad);
+        html += `<line x1="${pos}" y1="${pad}" x2="${pos}" y2="${H-pad}" class="grid-line" />`;
+        let posY = (H-pad) - (i*0.2)*(H-2*pad);
+        html += `<line x1="${pad}" y1="${posY}" x2="${W-pad}" y2="${posY}" class="grid-line" />`;
+    }
+
+    container.innerHTML = html;
+    
+    // 1. Plot Agents
+    data.forEach(d => {
+        const xVal = d.match_diagnosis || 0;
+        const yVal = d.match_treatment || 0;
+        
+        const cx = pad + (xVal/100)*(W - 2*pad);
+        const cy = (H-pad) - (yVal/100)*(H - 2*pad);
+        
+        const sev = d.severity_score || 50;
+        const hue = 120 - (sev * 1.2); 
+        const fill = `hsl(${hue}, 80%, 50%)`;
+        
+        // Tamaño = General match
+        const r = 5 + ((d.match_general||50) / 8);
+        
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", r);
+        c.setAttribute("fill", fill); c.setAttribute("class", "dot");
+        
+        g.appendChild(c);
+        
+        g.addEventListener('mouseenter', (e) => showTooltip(e, `<b>${d.agent}</b><br>D:${xVal}% T:${yVal}%<br>General: ${d.match_general}%`));
+        g.addEventListener('mouseleave', hideTooltip);
+        g.addEventListener('click', () => scrollToRow(d.id));
+        
+        container.appendChild(g);
+    });
+
+    // 2. Plot "CONSENSO IDEAL" Point (Star)
+    const cxIdeal = pad + (1.0)*(W - 2*pad);
+    const cyIdeal = (H-pad) - (1.0)*(H - 2*pad);
+    
+    const starG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    starG.style.cursor = "default";
+    // Dibujo de estrella simple o punto brillante
+    starG.innerHTML = `
+        <circle cx="${cxIdeal}" cy="${cyIdeal}" r="8" fill="#fff" stroke="var(--mq-turq)" stroke-width="2">
+            <animate attributeName="r" values="8;10;8" dur="2s" repeatCount="indefinite" />
+            <animate attributeName="stroke-opacity" values="1;0.5;1" dur="2s" repeatCount="indefinite" />
+        </circle>
+        <text x="${cxIdeal-25}" y="${cyIdeal+20}" fill="#fff" font-size="9" font-weight="bold">CONSENSO</text>
+    `;
+    container.appendChild(starG);
+}
+
+/* --- VIZ 2: TREEMAP (SQUARIFIED) --- */
+function renderTreemap() {
+    const svg = document.getElementById('treemapSvg');
+    svg.innerHTML = '';
+    const W = 500, H = 350;
+    
+    const container = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    container.id = "tree-content";
+    svg.appendChild(container);
+    
+    // Sort by concordance (match_general)
+    // Usamos match_general como valor para el área
+    let items = data.map(d => ({...d, value: Math.max(10, d.match_general || 10)}));
+    items.sort((a,b) => b.value - a.value);
+    
+    const totalArea = items.reduce((acc, i) => acc + i.value, 0);
+    
+    // Algoritmo Squarified simplificado para JS sin d3
+    // Dividimos recursivamente alternando ejes
+    function layout(nodes, x, y, w, h) {
+        if(nodes.length === 0) return;
+        
+        if(nodes.length === 1) {
+            drawRect(nodes[0], x, y, w, h);
+            return;
+        }
+        
+        const half = Math.ceil(nodes.length / 2);
+        const left = nodes.slice(0, half);
+        const right = nodes.slice(half);
+        
+        const leftSum = left.reduce((s,n)=>s+n.value,0);
+        const totalSum = nodes.reduce((s,n)=>s+n.value,0);
+        
+        if(w > h) { // Dividir horizontalmente
+            const wLeft = (leftSum / totalSum) * w;
+            layout(left, x, y, wLeft, h);
+            layout(right, x + wLeft, y, w - wLeft, h);
+        } else { // Dividir verticalmente
+            const hTop = (leftSum / totalSum) * h;
+            layout(left, x, y, w, hTop);
+            layout(right, x, y + hTop, w, h - hTop);
+        }
+    }
+    
+    function drawRect(d, x, y, w, h) {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        
+        const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        r.setAttribute("x", x); r.setAttribute("y", y);
+        r.setAttribute("width", Math.max(0, w-1)); r.setAttribute("height", Math.max(0, h-1));
+        r.setAttribute("fill", specColor(d.specialty));
+        r.setAttribute("opacity", 0.9);
+        r.setAttribute("rx", 4);
+        r.style.cursor='pointer';
+        r.style.stroke = "rgba(0,0,0,0.2)";
+        
+        g.appendChild(r);
+        
+        // Texto solo si cabe
+        if(w > 30 && h > 20) {
+            const fontSize = Math.min(12, w/5);
+            const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            t.setAttribute("x", x + w/2); t.setAttribute("y", y + h/2);
+            t.setAttribute("text-anchor", "middle");
+            t.setAttribute("dominant-baseline", "middle");
+            t.setAttribute("fill", "white"); 
+            t.setAttribute("font-size", fontSize); 
+            t.setAttribute("font-weight","bold");
+            t.textContent = d.match_general + "%";
+            g.appendChild(t);
+        }
+        
+        g.addEventListener('mouseenter', (e) => showTooltip(e, `<b>${d.specialty}</b><br>${d.agent}<br>Concordancia: ${d.match_general}%`));
+        g.addEventListener('mouseleave', hideTooltip);
+        g.addEventListener('click', () => scrollToRow(d.id));
+        
+        container.appendChild(g);
+    }
+    
+    layout(items, 0, 0, W, H);
+}
+
+/* --- ZOOM & PAN FUNCTIONALITY --- */
+function initZoom(key) {
+    const vp = document.getElementById('vp-'+key);
+    const svg = key === 'scatter' ? document.getElementById('scatterSvg') : document.getElementById('treemapSvg');
+    const content = key === 'scatter' ? document.getElementById('scatter-content') : document.getElementById('tree-content');
+    
+    // Wheel Zoom
+    vp.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? 0.9 : 1.1;
+        zoomViz(key, delta);
+    });
+    
+    // Drag Pan
+    vp.addEventListener('mousedown', (e) => {
+        viewState[key].dragging = true;
+        viewState[key].startX = e.clientX;
+        viewState[key].startY = e.clientY;
+        vp.style.cursor = 'grabbing';
+    });
+    
+    window.addEventListener('mouseup', () => {
+        viewState[key].dragging = false;
+        vp.style.cursor = 'grab';
+    });
+    
+    window.addEventListener('mousemove', (e) => {
+        if(!viewState[key].dragging) return;
+        const dx = e.clientX - viewState[key].startX;
+        const dy = e.clientY - viewState[key].startY;
+        
+        viewState[key].x += dx;
+        viewState[key].y += dy;
+        viewState[key].startX = e.clientX;
+        viewState[key].startY = e.clientY;
+        
+        updateTransform(key);
+    });
+}
+
+function zoomViz(key, factor) {
+    let s = viewState[key].scale * factor;
+    // Limits
+    s = Math.max(0.5, Math.min(5, s));
+    viewState[key].scale = s;
+    updateTransform(key);
+}
+
+function resetViz(key) {
+    viewState[key] = { scale: 1, x: 0, y: 0, dragging: false, startX:0, startY:0 };
+    updateTransform(key);
+}
+
+function updateTransform(key) {
+    const content = key === 'scatter' ? document.getElementById('scatter-content') : document.getElementById('tree-content');
+    // Centramos la escala transformando desde el centro si es posible, 
+    // pero para simple pan/zoom usamos translate y scale standard
+    if(content) {
+        // Ajuste básico para mantener centro aproximado al hacer zoom sería más complejo,
+        // aquí aplicamos transformación directa
+        content.setAttribute('transform', `translate(${viewState[key].x}, ${viewState[key].y}) scale(${viewState[key].scale})`);
+    }
+}
+
+/* --- LIST VIEW --- */
+function renderList() {
+    const el = document.getElementById('list');
+    el.innerHTML = '';
+    
+    data.sort((a,b) => (b.match_general||0) - (a.match_general||0));
+    
+    data.forEach(x => {
+        const row = document.createElement('article');
+        row.className = 'row'; row.id = 'row-'+x.id;
+        const color = colorBy((x.match_general||0)/100);
+        row.style.setProperty('--matchColor', color);
+        
+        row.innerHTML = `
+            <div class="avatar">${Math.round(x.match_general||0)}%</div>
+            <div>
+              <div class="meta-top">
+                <span class="name">${x.agent}</span>
+                <span class="spec">• ${x.specialty}</span>
+                <span class="spec">${flagEmoji(x.country)} ${x.city}, ${x.countryLabel}</span>
+                <span class="badge">v${x.version||'1.0'}</span>
+              </div>
+              <div class="kpis">
+                <span class="kpi"><b class="match">${x.match_general||0}% consenso</b></span>
+                <span class="kpi">NPS <b>${x.nps}</b></span>
+                <span class="kpi">Casos <b>${x.cases}</b></span>
+                <span class="kpi">Gravedad <b>${x.severity_score}/100</b></span>
+              </div>
+              <div class="bar"><span style="width:${x.match_general||0}%; background:${color}"></span></div>
+              <div class="summary">${x.summary}</div>
+            </div>
+            <div class="cta"><span style="font-size:20px; opacity:0.5">⟶</span></div>
+            
+            <div class="detail"><div class="detail-inner">
+              <div class="detail-card">
+                <div>
+                   <h4 style="margin:0 0 6px;color:var(--mq-aqua)">INFORME</h4>
+                   <div class="field">${x.report || x.summary}</div>
+                </div>
+                <div>
+                   <h4 style="margin:0 0 6px;color:var(--mq-aqua)">FICHA</h4>
+                   <div class="grid2">
+                      <div class="field"><b>Especialidad</b><br>${x.specialty}</div>
+                      <div class="field"><b>Licencia</b><br>${x.license}</div>
+                      <div class="field"><b>Autor</b><br>${x.author_name}</div>
+                      <div class="field"><b>Match Diag.</b><br>${x.match_diagnosis}%</div>
+                   </div>
+                   <div class="actions">
+                      <a class="btn" style="padding:6px 10px; font-size:11px" href="${x.profile_url||'#'}">Ver Perfil</a>
+                   </div>
+                </div>
+              </div>
+            </div></div>
+        `;
+        row.addEventListener('click', (ev) => { if(!ev.target.closest('a')) expandRow(row); });
+        el.appendChild(row);
+    });
+}
+
+function expandRow(el){
+    const det = el.querySelector('.detail');
+    const open = el.classList.contains('expanded');
+    document.querySelectorAll('.row.expanded').forEach(r=>{
+        r.classList.remove('expanded'); r.querySelector('.detail').style.maxHeight='0';
+    });
+    if(!open){ el.classList.add('expanded'); det.style.maxHeight = det.scrollHeight+'px'; }
+}
+
+function scrollToRow(id){
+    const el = document.getElementById('row-'+id);
+    if(el) { el.scrollIntoView({behavior:'smooth', block:'center'}); expandRow(el); }
+}
+
+const tip = document.getElementById('tip');
+function showTooltip(e, html){
+    tip.innerHTML = html; tip.style.display='block';
+    const container = document.querySelector('.viz-grid').getBoundingClientRect();
+    // Ajuste simple para tooltip
+    tip.style.left = (e.pageX + 15) + 'px'; 
+    tip.style.top = (e.pageY + 15) + 'px';
+}
+function hideTooltip(){ tip.style.display='none'; }
+
+</script>
+</body>
+</html>
