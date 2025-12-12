@@ -233,6 +233,44 @@ body {
   background-color: white;
 }
 
+/* Estilos para inputs */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="number"],
+textarea,
+select {
+  border: 1px solid #a6abad !important;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  border-radius: 0.375rem;
+}
+
+/* Hover state */
+input[type="text"]:hover,
+input[type="email"]:hover,
+input[type="password"]:hover,
+input[type="search"]:hover,
+input[type="number"]:hover,
+textarea:hover,
+select:hover {
+  border-color: #F97316 !important;
+}
+
+/* Focus state */
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="search"]:focus,
+input[type="number"]:focus,
+textarea:focus,
+select:focus {
+  outline: none !important;
+  border-color: #F97316 !important;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2) !important;
+  --tw-ring-color: transparent !important;
+}
+
 /* Add this to globals.css */
 .relative input[type="search"] {
   background-color: white !important;

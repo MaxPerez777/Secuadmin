@@ -1,18 +1,12 @@
 import { Sistema } from "@/types/sistemas"
 import { PaginatedResponse } from "./apiPropiedades";
 
-const configBaseUrl = process.env.API_BASE_URL;
-
-if (!configBaseUrl) {
-    throw new Error('URL del servicio de Sistemas no configurada. Verifique la variable de entorno API_BASE_URL');
-}
-
 export async function getSistemas(
     page: number = 1,
     perPage: number = 1000,
     search?: string
 ): Promise<PaginatedResponse<Sistema>> {
-    let url = `${configBaseUrl}/sistemas?page=${page}&limit=${perPage}`;
+    let url = `/api/proxy?service=config&path=sistemas&page=${page}&limit=${perPage}`;
     if (search) {
         url += `&search=${encodeURIComponent(search)}`;
     }
@@ -67,7 +61,7 @@ export async function getSistemas(
 
 export async function createSistema(sistemaData: Partial<Sistema>): Promise<Sistema> {
     try {
-        const response = await fetch(`${configBaseUrl}/sistemas`, {
+        const response = await fetch(`/api/proxy?service=config&path=sistemas`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -114,7 +108,7 @@ export async function updateSistema(id: number, sistemaData: Partial<Sistema>): 
         const payload = { ...sistemaData };
         delete payload.idSistema;
         
-        const response = await fetch(`${configBaseUrl}/sistemas/${id}`, {
+        const response = await fetch(`/api/proxy?service=config&path=sistemas/${id}`, {
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
@@ -154,7 +148,7 @@ export async function updateSistema(id: number, sistemaData: Partial<Sistema>): 
 
 export async function deleteSistema(id: number): Promise<void> {
     try {
-        const response = await fetch(`${configBaseUrl}/sistemas/${id}`, {
+        const response = await fetch(`/api/proxy?service=config&path=sistemas/${id}`, {
             method: "DELETE",
             headers: {
                 "Content-Type": "application/json",
