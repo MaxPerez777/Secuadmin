@@ -4,6 +4,18 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  
+  /* Brand Colors */
+  --color-orange: #FF5A2C;
+  --color-orange-light: #F9752D;
+  --color-blue-dark: #313A71;
+  --color-navy: #10174B;
+  
+  /* Color aliases for semantic use */
+  --color-primary: var(--color-orange);
+  --color-secondary: var(--color-orange-light);
+  --color-accent: var(--color-blue-dark);
+  --color-dark: var(--color-navy);
 }
 
 @theme inline {
@@ -25,6 +37,29 @@ body {
   color: var(--foreground);
   font-family: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
 }
+
+/* Text Colors */
+.text-orange { color: var(--color-orange); }
+.text-orange-light { color: var(--color-orange-light); }
+.text-blue-dark { color: var(--color-blue-dark); }
+.text-navy { color: var(--color-navy); }
+
+/* Background Colors */
+.bg-orange { background-color: var(--color-orange); }
+.bg-orange-light { background-color: var(--color-orange-light); }
+.bg-blue-dark { background-color: var(--color-blue-dark); }
+.bg-navy { background-color: var(--color-navy); }
+
+/* Hover States */
+.hover\:text-orange:hover { color: var(--color-orange); }
+.hover\:text-orange-light:hover { color: var(--color-orange-light); }
+.hover\:text-blue-dark:hover { color: var(--color-blue-dark); }
+.hover\:text-navy:hover { color: var(--color-navy); }
+
+.hover\:bg-orange:hover { background-color: var(--color-orange); }
+.hover\:bg-orange-light:hover { background-color: var(--color-orange-light); }
+.hover\:bg-blue-dark:hover { background-color: var(--color-blue-dark); }
+.hover\:bg-navy:hover { background-color: var(--color-navy); }
 
 .fondo-login {
   background-image: url('/fondo.jpg');

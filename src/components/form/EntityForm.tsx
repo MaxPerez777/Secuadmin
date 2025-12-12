@@ -39,7 +39,7 @@ export default function EntityForm<T extends FieldValues>({
   submitTooltip,
 }: EntityFormProps<T>): React.ReactElement {
   return (
-    <div className="p-2 max-w-4xl mx-auto w-[100%]">
+    <div className="p-2 max-w-4xl mx-auto w-full">
       <h2 className={titleClassName || "text-xl font-bold mb-8 text-[#0C4A6E] pb-2"}>
         {title}
       </h2>

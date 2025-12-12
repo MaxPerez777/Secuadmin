@@ -1,22 +1,7 @@
-import { AppSidebar } from "@/components/app-sidebar"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
-import { Separator } from "@/components/ui/separator"
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar"
-import { Combobox } from "@/components/ui/combobox"
-import Link from "next/link"
-import { NavUser } from "@/components/ui/nav-user"
+import Navbar from "@/app/navbar"
+import Footer from "@/app/footer"
 import { AlertProvider } from "@/contexts/AlertContext"
+import { CompanyProvider } from "@/contexts/CompanyContext"
 import { Toaster } from "sonner"
 import { getEmpresas } from "@/services/apiEmpresa"
 import { useState, useCallback, useEffect } from "react"
@@ -30,7 +15,7 @@ interface AdminLayoutProps {
   moduleName: string
 }
 
-export default function AdminLayout({ children, moduleName }: AdminLayoutProps) {
+function AdminLayoutContent({ children, moduleName }: AdminLayoutProps) {
   const { selectedCompany, setSelectedCompany } = useCompany();
   const { user } = useAuth();
   const [empresas, setEmpresas] = useState<{ value: string; label: string }[]>([]);
@@ -146,36 +131,31 @@ export default function AdminLayout({ children, moduleName }: AdminLayoutProps) 
   }
   
   return (
-    <AlertProvider>
-      <SidebarProvider>
-        <AppSidebar moduleName={moduleName} />
-        <SidebarInset className="flex flex-col min-h-screen">
-          <header className="flex items-center gap-4 p-4 border-b h-16">
-            <SidebarTrigger className="md:hidden" />
-            {/* <div className="flex items-center gap-4">
-              {!isUserPage && !isPermissionPage && !isPersonaPage && (
-                <div className="md:w-[30vw] sd:w-[20vw] xl:w-[30vw]">
-                  <Combobox
-                    options={empresas}
-                    selected={selectedCompany?.idEmpresa?.toString() || ''}
-                    onChange={handleEmpresaChange}
-                    placeholder={loading ? "Cargando..." : "Seleccionar empresa"}
-                    disabled={loading || empresas.length <= 1 || user?.tipo_usuario === 'company'}
-                    emptyMessage={loading ? "Cargando empresas..." : "No se encontraron empresas"}
-                  />
-                </div>
-              )}
-            </div> */}
-            <div className="ml-auto">
-              {userData && <NavUser user={userData} persona={user?.persona || undefined} />}
-            </div>
-          </header>
-          <div className="flex flex-1 flex-col gap-4 p-2 md:p-7">
+    <>
+      <header className="flex items-center gap-4 p-4 border-b h-16">
+        
+      </header>
+      <div className="flex flex-1 flex-col gap-4 p-2 md:p-7">
+        {children}
+      </div>
+    </>
+  );
+}
+
+export default function AdminLayout({ children, moduleName }: AdminLayoutProps) {
+  return (
+    <CompanyProvider>
+      <AlertProvider>
+        <div className="min-h-screen bg-gray-50 flex flex-col">
+          <Navbar />
+          <main className="flex flex-1 flex-col gap-3 p-3 md:p-17 bg-white">
+            {}
             {children}
-          </div>
-        </SidebarInset>
+          </main>
+          <Footer />
+        </div>
         <Toaster position="bottom-center" richColors />
-      </SidebarProvider>
-    </AlertProvider>
-  )
+      </AlertProvider>
+    </CompanyProvider>
+  );
 }

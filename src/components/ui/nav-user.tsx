@@ -14,7 +14,7 @@ import { useAuth } from "@/contexts/AuthContext"
 import { useRouter } from 'next/navigation';
 import React from 'react';
 import { useState, useEffect } from 'react';
-import { UsuarioPerfilModal } from '@/modules/usuarioPerfil/usuarioPerfilModal'
+// import { UsuarioPerfilModal } from '@/modules/usuarioPerfil/usuarioPerfilModal' // No usado con nuevo navbar
 import { getPersona } from '@/services/apiPersona';
 import { useAlert } from '@/contexts/AlertContext';
 import { useCompany } from '@/contexts/CompanyContext';
@@ -155,27 +155,27 @@ export function NavUser({ user, persona }: NavUserProps) {
   }, [user?.id]);
 
   // Renderizar el modal de perfil de usuario
-  const renderProfileModal = () => {
-    // Convertir personaData de Persona | null a Persona | undefined
-    const persona = personaData || undefined;
+  // const renderProfileModal = () => {
+  //   // Convertir personaData de Persona | null a Persona | undefined
+  //   const persona = personaData || undefined;
 
-    // Convertir selectedCompany de Empresa | null a Empresa | undefined
-    const empresa = selectedCompany || undefined;
+  //   // Convertir selectedCompany de Empresa | null a Empresa | undefined
+  //   const empresa = selectedCompany || undefined;
 
-    return (
-      <UsuarioPerfilModal
-        key={`user-${user?.id}-${personaData?.idPersona}`} // Forzar recreación cuando cambie el ID
-        open={openPerfil}
-        onOpenChange={setOpenPerfil}
-        user={{
-          ...user,
-          idPersona: user.idPersona || personaData?.idPersona // Asegurar que idPersona se pase correctamente
-        }}
-        persona={persona}
-        empresa={empresa}
-      />
-    );
-  };
+  //   return (
+  //     <UsuarioPerfilModal
+  //       key={`user-${user?.id}-${personaData?.idPersona}`} // Forzar recreación cuando cambie el ID
+  //       open={openPerfil}
+  //       onOpenChange={setOpenPerfil}
+  //       user={{
+  //         ...user,
+  //         idPersona: user.idPersona || personaData?.idPersona // Asegurar que idPersona se pase correctamente
+  //       }}
+  //       persona={persona}
+  //       empresa={empresa}
+  //     />
+  //   );
+  // };
 
   return (
     <>
@@ -252,7 +252,7 @@ export function NavUser({ user, persona }: NavUserProps) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {openPerfil && user && (
+      {/* {openPerfil && user && (
         <UsuarioPerfilModal
           open={openPerfil}
           onOpenChange={setOpenPerfil}
@@ -260,7 +260,7 @@ export function NavUser({ user, persona }: NavUserProps) {
           persona={personaData || persona || undefined}
           empresa={selectedCompany as any}
         />
-      )}
+      )} */}
     </>
   )
 }

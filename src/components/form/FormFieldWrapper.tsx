@@ -42,7 +42,7 @@ export default function FormFieldWrapper({
           </FormControl>
           {error && (
             <div className="flex items-center gap-1 mt-1 bg-red-50 px-2 py-1 rounded-sm border-l-2 border-red-500">
-              <AlertCircle className="h-3 w-3 text-red-500 flex-shrink-0" />
+              <AlertCircle className="h-3 w-3 text-red-500 shrink-0" />
               <FormDescription className="text-red-600 text-xs font-medium m-0">
                 {error}
               </FormDescription>

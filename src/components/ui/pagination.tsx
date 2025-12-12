@@ -13,6 +13,7 @@ interface MuiPaginationProps {
   showLastButton?: boolean;
   color?: 'primary' | 'secondary' | 'standard';
   size?: 'small' | 'medium' | 'large';
+  customColor?: string; // Color personalizado
 }
 
 export default function MuiPagination({
@@ -25,8 +26,30 @@ export default function MuiPagination({
   showFirstButton,
   showLastButton,
   color = "primary",
-  size = "medium"
+  size = "medium",
+  customColor
 }: MuiPaginationProps) {
+  // Estilos personalizados para la paginación
+  const paginationStyles = {
+    '& .MuiPaginationItem-root': {
+      color: customColor || '#FF5A2C',
+      borderColor: customColor || '#DEE2E6',
+      '&:hover': {
+        backgroundColor: customColor ? `${customColor}20` : '#10174B20',
+      },
+    },
+    '& .Mui-selected': {
+      backgroundColor: customColor || '#5661A2',
+      color: '#ffffff',
+      '&:hover': {
+        backgroundColor: customColor ? `${customColor}CC` : '#313A71',
+      },
+    },
+    '& .MuiPaginationItem-ellipsis': {
+      color: customColor || '#313A71',
+    }
+  };
+
   return (
     <Stack spacing={2} className={className}>
       <Pagination
@@ -39,6 +62,7 @@ export default function MuiPagination({
         size={size}
         showFirstButton={showFirstButton}
         showLastButton={showLastButton}
+        sx={paginationStyles}
       />
     </Stack>
   );
