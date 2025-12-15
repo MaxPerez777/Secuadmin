@@ -12,7 +12,7 @@ export default function Navbar() {
     const { logout } = useAuth();
     const pathname = usePathname();
     const menuItems = [
-        { name: 'Home', href: '/' },
+        { name: 'Home', href: '/dashboard' },
         { name: 'Empresas', href: '/empresas'},
         { name: 'Sistemas', href: '/sistemas' },
         { name: 'Módulos', href: '/clientes' },
