@@ -323,6 +323,7 @@ export async function deleteImage(id: number): Promise<void> {
 
     console.log(`Imagen con ID ${id} eliminada exitosamente.`);
 }
+
 export async function searchImage(urlImage: string): Promise<UploadImageResponse> {
     try {
         console.log(`Buscando imagen con URL: ${urlImage}`);

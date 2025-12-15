@@ -47,6 +47,16 @@ import { Actions } from "./components/acctions";
 
 export default function SistemaList() {
 
+  interface SistemaModalProps {
+    sistema: {
+      nombre: string;
+      descripcion: string;
+      version: string;
+      esActivo: boolean;
+      imgSistema: string;
+    }
+  }
+
   const [sistemas, setSistemas] = useState<Sistema[]>([]);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [empresaSistemas, setEmpresaSistemas] = useState<EmpresaSistema[]>([]);
@@ -134,19 +144,11 @@ export default function SistemaList() {
                 onEdit={() => {}}
                 onDelete={() => {}}
               />
-              <svg
-                className="h-20 w-20 text-gray-400"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1}
-                  d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6h2m-2 0H3m18 0h-2m2 0h2m-2 0h-2m0-6h2m0-2h-2m0 0H5m14 0h-2M9 9h6v6H9V9z"
+              <img src={sistema.imgSistema} 
+                alt={sistema.nombre} 
+                //className="max-w-full max-h-full object-contain"
+                className="w-full h-full object-cover"
                 />
-              </svg>
             </div>
 
             {/* Contenido de la tarjeta */}
