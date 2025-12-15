@@ -16,7 +16,7 @@ export function Actions({ onEdit, onDelete }: ActionsProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button 
-          className="absolute top-2 right-2 p-1 rounded-full hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500"
+          className="absolute top-2 right-2 p-1 rounded-full hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 cursor-pointer"
           onClick={(e) => e.stopPropagation()}
         >
           <svg 
@@ -40,16 +40,16 @@ export function Actions({ onEdit, onDelete }: ActionsProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent 
         align="end" 
-        className="w-48 p-1.5 border border-gray-200 shadow-lg rounded-md bg-white"
+        className="w-37 p-0 m-0 border border-gray-200 shadow-lg rounded-md bg-white"
       >
         <DropdownMenuItem 
-          className="flex items-center gap-2 px-3 py-2 text-sm rounded-md cursor-pointer hover:bg-gray-100"
+          className="flex items-center gap-2 px-3 py-2 text-sm text-navy  rounded-md cursor-pointer hover:bg-blue-50"
           onClick={(e) => {
             e.stopPropagation();
             onEdit();
           }}
         >
-          <Pencil className="h-4 w-4" />
+          <Pencil className="h-4 w-4" color="navy" />
           <span>Editar sistema</span>
         </DropdownMenuItem>
         <DropdownMenuItem 
@@ -59,7 +59,7 @@ export function Actions({ onEdit, onDelete }: ActionsProps) {
             onDelete();
           }}
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className="h-4 w-4" color="red" />
           <span>Eliminar sistema</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

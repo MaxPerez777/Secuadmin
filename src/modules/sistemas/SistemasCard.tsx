@@ -32,7 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, NavigationOff } from "lucide-react";
 
 import { Sistema } from "@/types/sistemas";
 import { Empresa } from "@/types/empresas";
@@ -89,7 +89,7 @@ export default function SistemaList() {
 
 
   return (
-    <div className="container mx-auto p-4 space-y-6">
+    <div className="w-full px-4 sm:px-6 lg:px-3">
       {/* Encabezado y búsqueda */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
@@ -111,7 +111,7 @@ export default function SistemaList() {
           </div>
           <Input
             type="text"
-            placeholder="Buscar por nombre, descripción o empresa..."
+            placeholder="Buscar por nombre o descripción..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-4 py-1.5 text-sm rounded-md focus:outline-none focus:ring-amber-600 text-navy"
@@ -125,9 +125,9 @@ export default function SistemaList() {
       </div>
 
       {/* Lista de sistemas */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 ">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         {filteredSistemas.map((sistema) => (
-          <Card key={sistema.idSistema} className="relative overflow-hidden hover:shadow-lg transition-shadow">
+          <Card key={sistema.idSistema} className="relative overflow-hidden hover:shadow-lg transition-shadow w-full min-w-[370px]">
             {/* Imagen del sistema (placeholder por ahora) */}
             <div className="w-full h-55 bg-gray-100 flex items-center justify-center cursor-pointer">
               <Actions
@@ -150,7 +150,7 @@ export default function SistemaList() {
             </div>
 
             {/* Contenido de la tarjeta */}
-            <CardContent className="p-5">
+            <CardContent className="p-6">
               <div className="space-y-3">
                 {/* Nombre del sistema */}
                 <h3 className="text-2xl font-semibold text-navy text-center">
@@ -198,7 +198,8 @@ export default function SistemaList() {
         ))}
       </div>
       {filteredSistemas.length === 0 && (
-        <div className="text-center py-12">
+        <div className="text-center py-12 flex flex-col items-center space-y-3">
+          <NavigationOff className="w-24 h-24 text-gray-400 align-baseline"/>
           <p className="text-gray-500">No se encontraron sistemas que coincidan con la búsqueda.</p>
         </div>
       )}
