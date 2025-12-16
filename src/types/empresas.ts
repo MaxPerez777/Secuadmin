@@ -7,5 +7,6 @@ export type Empresa = {
     correo: string
     logoUrl: string
     esActiva: boolean
+    idImagen?:number
     // nombreComercial: string
 }

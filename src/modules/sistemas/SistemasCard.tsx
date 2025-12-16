@@ -38,12 +38,13 @@ import { Sistema } from "@/types/sistemas";
 import { Empresa } from "@/types/empresas";
 import { EmpresaSistema } from "@/types/empresaSistema";
 import { getEmpresas } from "@/services/apiEmpresa";
-import { getSistemas } from "@/services/apiSistema";
+import { getSistemas, deleteSistema, searchImage, deleteImage } from "@/services/apiSistema";
 import { getEmpresaSistemas } from "@/services/apiEmpresaSistema";
 import { useAlert } from "@/contexts/AlertContext";
 
-import MuiPagination from "@/components/ui/pagination";
 import { Actions } from "./components/acctions";
+
+import SistemaForm from "./SistemasForm";
 
 export default function SistemaList() {
 
@@ -57,11 +58,20 @@ export default function SistemaList() {
     }
   }
 
+  const { showAlert } = useAlert()
+
   const [sistemas, setSistemas] = useState<Sistema[]>([]);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [empresaSistemas, setEmpresaSistemas] = useState<EmpresaSistema[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedEmpresa, setSelectedEmpresa] = useState("");
+
+  const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
+  const [showModalContainer, setShowModalContainer] = useState(false);
+  const [modalType, setModalType] = useState<"register" | "edit" | null>(null);
+  const [sistemaEdit, setSistemaEdit] = useState<Sistema | undefined>(undefined);
+  const [sistemaToDelete, setSistemaToDelete] = useState<Sistema | undefined>(undefined);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -81,6 +91,19 @@ export default function SistemaList() {
     fetchData();
   }, []);
 
+  const refreshList = useCallback(() => {
+    if (isRefreshing.current) return;
+
+    isRefreshing.current = true;
+
+    setTimeout(() => {
+      setRefreshTrigger((prev) => prev + 1);
+      isRefreshing.current = false;
+    }, 500);
+  }, []);
+
+  const isRefreshing = useRef(false);
+
   const getEmpresaSistema = (idSistema: number): string => {
     const empresaSistemasData = empresaSistemas.find(r => r.idSistema === idSistema);
     if (!empresaSistemasData) return "sin empresa asignada";
@@ -97,6 +120,53 @@ export default function SistemaList() {
     );
   });
 
+  const handleOpenRegisterModal = useCallback(() => {
+    setModalType("register");
+    setShowModalContainer(true);
+  }, [setShowModalContainer]);
+
+  const handleConfirmDelete = async () => {
+    if (sistemaToDelete) {
+      try {
+        await deleteSistema(sistemaToDelete.idSistema);
+        showAlert("success", "Sistema eliminado correctamente", "Sistema eliminado correctamente");
+        const imagenData = await searchImage(sistemaToDelete.imgSistema);
+        if (typeof imagenData.idImagen === "number") {
+          await deleteImage(imagenData.idImagen);
+        }
+        refreshList();
+      } catch (error) {
+        showAlert("error", "Error al eliminar el sistema", "Error al eliminar el sistema");
+      }
+    }
+  }
+
+  const handleOpenEditModal = useCallback((sistema: Sistema) => {
+    setSistemaEdit(sistema);
+    setModalType("edit");
+    setShowModalContainer(true);
+  }, [setShowModalContainer]);
+
+  const onEdit = handleOpenEditModal;
+
+  const onDelete = useCallback(
+    (sistema: Sistema) => {
+      setSistemaToDelete(sistema);
+      setDeleteDialogOpen(true);
+    },
+    []
+  )
+
+  const columns = useMemo(() => Actions({
+    onEdit,
+    onDelete,
+  }), [handleOpenEditModal])
+
+  const handleCloseModal = useCallback(() => {
+    setModalType(null);
+    setSistemaEdit(undefined);
+    setShowModalContainer(false);
+  }, [setShowModalContainer]);
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-3">
@@ -128,7 +198,10 @@ export default function SistemaList() {
 
           />
         </div>
-        <Button className="bg-blue-dark hover:bg-navy cursor-pointer">
+        <Button className="bg-blue-dark hover:bg-navy cursor-pointer"
+          onClick={handleOpenRegisterModal}
+
+        >
           <Plus className="h-4 w-4" />
           Registrar Sistemas
         </Button>
@@ -141,14 +214,27 @@ export default function SistemaList() {
             {/* Imagen del sistema (placeholder por ahora) */}
             <div className="w-full h-55 bg-gray-100 flex items-center justify-center cursor-pointer">
               <Actions
-                onEdit={() => {}}
-                onDelete={() => {}}
+                onEdit={handleOpenEditModal}
+                onDelete={handleConfirmDelete}
               />
-              <img src={sistema.imgSistema} 
-                alt={sistema.nombre} 
+              <ModalContainerComponent onClose={handleCloseModal}>
+                {(modalType === "register" || modalType === "edit") ? (
+                  <SistemaForm
+                    sistema={modalType === "edit" ? sistemaEdit : undefined}
+                    onSuccess={() => {
+                      handleCloseModal();
+                      refreshList();
+                    }}
+                    closeModal={handleCloseModal}
+                  />
+                ) : null}
+
+              </ModalContainerComponent>
+              <img src={sistema.imgSistema}
+                alt={sistema.nombre}
                 //className="max-w-full max-h-full object-contain"
                 className="w-full h-full object-cover"
-                />
+              />
             </div>
 
             {/* Contenido de la tarjeta */}
@@ -201,10 +287,33 @@ export default function SistemaList() {
       </div>
       {filteredSistemas.length === 0 && (
         <div className="text-center py-12 flex flex-col items-center space-y-3">
-          <NavigationOff className="w-24 h-24 text-gray-400 align-baseline"/>
+          <NavigationOff className="w-24 h-24 text-gray-400 align-baseline" />
           <p className="text-gray-500">No se encontraron sistemas que coincidan con la búsqueda.</p>
         </div>
       )}
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Está seguro de eliminar este sistema?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. Se eliminará permanentemente el sistema:
+              {sistemaToDelete && (
+                <span className="font-semibold"> {sistemaToDelete.nombre}</span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              <Button variant="destructive" onClick={handleConfirmDelete}>Eliminar</Button>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+
   );
 } 

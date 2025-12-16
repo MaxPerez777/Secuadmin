@@ -5,18 +5,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Sistema } from "@/types/sistemas";
 
 interface ActionsProps {
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit: (sistema: Sistema) => void;
+  onDelete: (sistema: Sistema) => void
 }
 
-export function Actions({ onEdit, onDelete }: ActionsProps) {
+export function Actions({ onEdit, onDelete, }: ActionsProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button 
-          className="absolute top-2 right-2 p-1 rounded-full hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 cursor-pointer"
+          className="absolute top-2 right-2 p-1 rounded-full bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black cursor-pointer"
           onClick={(e) => e.stopPropagation()}
         >
           <svg 
@@ -43,10 +44,10 @@ export function Actions({ onEdit, onDelete }: ActionsProps) {
         className="w-37 p-0 m-0 border border-gray-200 shadow-lg rounded-md bg-white"
       >
         <DropdownMenuItem 
-          className="flex items-center gap-2 px-3 py-2 text-sm text-navy  rounded-md cursor-pointer hover:bg-blue-50"
+          className="flex items-center gap-2 px-3 py-2 text-sm text-navy rounded-md cursor-pointer hover:bg-blue-50"
           onClick={(e) => {
             e.stopPropagation();
-            onEdit();
+            onEdit
           }}
         >
           <Pencil className="h-4 w-4" color="navy" />
@@ -56,7 +57,7 @@ export function Actions({ onEdit, onDelete }: ActionsProps) {
           className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 rounded-md cursor-pointer hover:bg-red-50"
           onClick={(e) => {
             e.stopPropagation();
-            onDelete();
+            onDelete;
           }}
         >
           <Trash2 className="h-4 w-4" color="red" />

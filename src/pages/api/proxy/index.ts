@@ -56,7 +56,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       planes: process.env.PLAN_PAGOS_SERVICE_URL,
       ventas: process.env.VENTA_SERVICE_URL,
       config: process.env.CONFIG_SERVICE_URL,
-      files: process.env.ARCHIVOS_SERVICE_URL,
       estado_plan_pago_pendiente: process.env.ESTADO_PLAN_PAGO_PENDIENTE,
       estado_plan_pago_cancelado: process.env.ESTADO_PLAN_PAGO_CANCELADO,
       estado_caja_abierta: process.env.ESTADO_CAJA_ABIERTA_URL,
@@ -133,6 +132,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Separate path segments from query parameters
     Object.entries(restParams).forEach(([key, value]) => {
+      if (value === undefined) return;
       if (key === "path") {
         pathSegments = Array.isArray(value) ? value : [value];
       } else if (key.startsWith("path")) {
@@ -184,16 +184,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     // Forward request
+    const isMultipart = req.headers['content-type']?.includes('multipart/form-data');
+
+    const headers: Record<string, any> = {
+      ...req.headers,
+      host: undefined,
+    };
+
+    if(!isMultipart){
+      headers['content-type'] = 'application/json';
+    }
+
     const response = await fetch(targetUrl, {
       method: req.method,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': req.headers.authorization,
-        host: new URL(targetUrl).host,
-      } as any,
+      headers,
       body: requestBody,
-    });
+      duplex: 'half',
+    }as RequestInit & {duplex: 'half'})
 
     const text = await response.text();
 

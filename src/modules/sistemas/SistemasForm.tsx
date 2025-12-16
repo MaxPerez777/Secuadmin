@@ -3,7 +3,7 @@ import { z } from "zod"
 import { useState, useEffect, ReactElement } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { sistemaSchema } from "@/schemas/sistema"
-import { createSistema, updateSistema } from "@/services/apiSistema"
+import { createSistema, updateSistema, uploadImage, updateImage, deleteImage } from "@/services/apiSistema"
 import { Sistema } from "@/types/sistemas"
 import { useAlert } from "@/contexts/AlertContext"
 
@@ -27,6 +27,7 @@ import {
 import { CloudUpload, X } from "lucide-react"
 
 import { toast } from "sonner"
+import { error } from "console"
 
 type SistemaFormValues = z.infer<typeof sistemaSchema> & {
     files?: File[]
@@ -58,17 +59,297 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
     })
 
     useEffect(() => {
-        //manejo de imagen del sistema, en proceso....
+        const cargarImagenDesdeUrl = async () => {
+            if (sistema?.imgSistema){
+                try {
+                    if (sistema.imgSistema.startsWith('http')){
+                        const baseUrl = process.env.API_BASE_URL || '';
+                        const imageUrl = sistema.imgSistema.startsWith('/')
+                            ? `${baseUrl}${sistema.imgSistema}`
+                            : `${baseUrl}/${sistema.imgSistema}`;
+                        const response = await fetch(imageUrl, {
+                            credentials: 'include',
+                        });
+
+                        if(!response.ok){
+                            throw new Error('No se pudo cargar la imagen del sistema')
+                        }
+
+                        const blob = await response.blob();
+                        const nombre = sistema.imgSistema.split("/").pop() || "logo.jpg";
+                        const archivoSimulado = new File([blob], nombre, { type: blob.type });
+                        setFile(archivoSimulado);
+                        setImagenPrevia(URL.createObjectURL(blob));
+                    }else{
+                        const response = await fetch(sistema.imgSistema, {
+                            credentials: 'include',
+                        });
+
+                        if(!response.ok){
+                            throw new Error('No se pudo cargar la imagen del sistema')
+                        }
+
+                        const blob = await response.blob();
+                        const nombre = sistema.imgSistema.split("/").pop() || "logo.jpg";
+                        const archivoSimulado = new File([blob], nombre, { type: blob.type });
+                        setFile(archivoSimulado);
+                        setImagenPrevia(URL.createObjectURL(blob));
+                    }
+                } catch (error) {
+                    console.error('Error al cargar la imagen del sistema:', error);
+                    toast.error('No se pudo cargar la imagen del sistema');
+                    setImagenPrevia('/placeholder-logo.png');
+                }
+            }
+        };
+        cargarImagenDesdeUrl();
     }, [sistema])
+
+    const preparePayload = (data: SistemaFormValues, imgSistema: string, id_imagen?: number) => {
+        const {files, ...formData } = data;
+        return {
+            ...formData,
+            img_sistema: imgSistema,
+            id_imagen,
+            
+        };
+    };
 
     const handlePostSubmit = () => {
         if (closeModal) closeModal();
         if (onSuccess) setTimeout(() => onSuccess(), 600);
     };
 
+    const handleImageUpload = async (file: File, existingImageId?: number): Promise<{ ruta: string; idImagen: number }> => {
+    try {
+        if (existingImageId) {
+            await updateImage(existingImageId, file);
+            return { ruta: '', idImagen: existingImageId };
+        }
+        const response = await uploadImage(file);
+        return { ruta: response.ruta, idImagen: response.idImagen };
+    } catch (error) {
+        console.error('Error al subir la imagen:', error);
+        throw new Error('Error al procesar la imagen');
+    }
+};
+
+const handleCreateSistema = async (data: SistemaFormValues, imgSistema: string, id_imagen?: number) => {
+    const payload = preparePayload(data, imgSistema, id_imagen);
+    return await createSistema(payload);
+};
+
+const handleUpdateSistema = async (sistemaId: number, data: SistemaFormValues, imgSistema: string, id_imagen?: number) => {
+    const payload = preparePayload(data, imgSistema, id_imagen);
+    return await updateSistema(sistemaId, payload);
+};
+
+const handleFormSubmit = async (data: SistemaFormValues) => {
+    try {
+        setLoading(true);
+        let imSistema = sistema?.imgSistema || "";
+        let id_imagen: number | undefined = sistema?.idImagen;
+        const file = data.files?.[0];
+
+        if(file) {
+            const { ruta, idImagen} = await handleImageUpload(file, id_imagen);
+            imSistema = ruta;
+            id_imagen = idImagen;
+        }
+
+        if (isEditing && sistema) {
+            await handleEditFlow(data, file, imSistema, id_imagen);
+        } else {
+            await handleCreateFlow(data, file, imSistema, id_imagen);
+        }
+        handlePostSubmit();
+    } catch (error) {
+        setLoading(false);
+        console.error('Error inesperado en handleFormSubmit:', error);
+        toast.error('Error inesperado', {
+            description: 'Ocurrió un error al procesar la solicitud',
+        });
+    } finally {
+        setLoading(false);
+    }
+};
+
+const handleEditFlow = async (data: SistemaFormValues, file: File | undefined, imSistema: string, id_imagen?: number) => {
+    try {
+        if (file) {
+            const { ruta, idImagen } = await handleImageUpload(file, id_imagen);
+            if (ruta) imSistema = ruta;
+            if (idImagen) id_imagen = idImagen;
+        }
+        await handleUpdateSistema(sistema!.idSistema, data, imSistema, id_imagen);
+    } catch (error) {
+        throw new Error('Error al actualizar el sistema');
+    }
+};
+
+const handleCreateFlow = async (data: SistemaFormValues, file: File | undefined, imSistema: string, id_imagen?: number) => {
+    try {
+        if (file) {
+            const { ruta, idImagen } = await handleImageUpload(file);
+            imSistema = ruta;
+            id_imagen = idImagen;
+        }
+        await handleCreateSistema(data, imSistema, id_imagen);
+    } catch (error) {
+        if (id_imagen) await deleteImage(id_imagen);
+        throw new Error('Error al crear el sistema');
+    }
+};
+
+    const onSubmit = async (data: SistemaFormValues) => {
+        return handleFormSubmit(data);
+    }
+
     return (
         <DialogContent className="md:min-w-[700px] max-h-[90vh] overflow-y-auto">
-            
+            <EntityForm<SistemaFormValues>
+                title={isEditing ? "Editar sistema" : "Registrar sistema"}
+                titleClassName="text-xl font-semibold text-center text-[#0C4A6E] mb-6"
+                form={form}
+                onSubmit={onSubmit}
+                isEditing={isEditing}
+                isSubmitting={loading}
+                onCancel={closeModal}
+            >
+                <div className="grid gap-5">
+                    <div className="grid gap-4">
+                        {/* Nombre del Sistema */}
+                        <FormFieldWrapper
+                            name="nombre"
+                            control={form.control}
+                            label="Nombre del sistema"
+                            error={form.formState.errors?.nombre?.message as string}
+                        >
+                            <Input
+                                placeholder="Ingrese el nombre del sistema"
+                                {...form.register('nombre')}
+                            />
+                        </FormFieldWrapper>
+
+                        {/* Versión */}
+                        <FormFieldWrapper
+                            name="version"
+                            control={form.control}
+                            label="Versión"
+                            error={form.formState.errors?.version?.message as string}
+                        >
+                            <Input
+                                placeholder="Ej: 1.0.0"
+                                {...form.register('version')}
+                            />
+                        </FormFieldWrapper>
+
+                        {/* Descripción */}
+                        <FormFieldWrapper
+                            name="descripcion"
+                            control={form.control}
+                            label="Descripción"
+                            error={form.formState.errors?.descripcion?.message as string}
+                            className="col-span-2"
+                        >
+                            <textarea
+                                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                placeholder="Ingrese una descripción del sistema"
+                                {...form.register('descripcion')}
+                                rows={3}
+                            />
+                        </FormFieldWrapper>
+
+                        {/* Imagen del Sistema */}
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                Imagen del sistema
+                            </label>
+                            <FileUpload
+                                value={file ? [file] : []}
+                                onValueChange={(files) => {
+                                    if (files.length > 0) {
+                                        setFile(files[0]);
+                                        setImagenPrevia(URL.createObjectURL(files[0]));
+                                    } else {
+                                        setFile(null);
+                                        setImagenPrevia(null);
+                                    }
+                                }}
+                                maxFiles={1}
+                                className="space-y-2"
+                            >
+                                <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed p-6">
+                                    {imagenPrevia ? (
+                                        <div className="relative">
+                                            <img
+                                                src={imagenPrevia}
+                                                alt="Vista previa"
+                                                className="h-40 w-40 object-contain rounded-md"
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-destructive/80 p-0 text-white hover:bg-destructive"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setFile(null);
+                                                    setImagenPrevia(null);
+                                                    form.setValue('files', []);
+                                                }}
+                                            >
+                                                <X className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    ) : (
+                                        <FileUploadDropzone>
+                                            <div className="flex flex-col items-center justify-center gap-2">
+                                                <CloudUpload className="h-10 w-10 text-muted-foreground" />
+                                                <div className="text-sm text-muted-foreground">
+                                                    <span className="font-medium text-primary">Haz clic para subir</span> o arrastra una imagen
+                                                </div>
+                                                <p className="text-xs text-muted-foreground">
+                                                    PNG, JPG, JPEG (máx. 2MB)
+                                                </p>
+                                            </div>
+                                        </FileUploadDropzone>
+                                    )}
+                                </div>
+                            </FileUpload>
+                            <input
+                                type="file"
+                                {...form.register('files')}
+                                className="hidden"
+                                accept="image/*"
+                                onChange={(e) => {
+                                    if (e.target.files && e.target.files[0]) {
+                                        const file = e.target.files[0];
+                                        setFile(file);
+                                        setImagenPrevia(URL.createObjectURL(file));
+                                        form.setValue('files', [file]);
+                                    }
+                                }}
+                            />
+                        </div>
+
+                        {/* Estado Activo */}
+                        <div className="flex items-center space-x-2 pt-2">
+                            <Switch
+                                id="es_activo"
+                                checked={form.watch('es_activo')}
+                                onCheckedChange={(checked) => form.setValue('es_activo', checked)}
+                            />
+                            <label
+                                htmlFor="es_activo"
+                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            >
+                                Sistema activo
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </EntityForm>
         </DialogContent>
     );
 }
