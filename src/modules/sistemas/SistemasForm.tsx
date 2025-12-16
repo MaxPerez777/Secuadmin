@@ -5,6 +5,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { sistemaSchema } from "@/schemas/sistema"
 import { createSistema, updateSistema, uploadImage, updateImage, deleteImage } from "@/services/apiSistema"
 import { Sistema } from "@/types/sistemas"
+import { Empresa } from "@/types/empresas"
+import { getEmpresas } from "@/services/apiEmpresa"
+import { createEmpresaSistema, getEmpresaSistemas, updateEmpresaSistema, deleteEmpresaSistema } from "@/services/apiEmpresaSistema"
 import { useAlert } from "@/contexts/AlertContext"
 
 import EntityForm from "@/components/form/EntityForm"
@@ -13,6 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
 import { DialogContent } from "@/components/ui/dialog"
+import { Select } from "@/components/ui/select"
 
 import {
     FileUpload,
@@ -44,6 +48,8 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
     const [loading, setLoading] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [imagenPrevia, setImagenPrevia] = useState<string | null>(null);
+    const [empresas, setEmpresas] = useState<Empresa[]>([]);
+    const [selectedEmpresa, setSelectedEmpresa] = useState<number | null>(null);
 
     const { showAlert } = useAlert();
 
@@ -72,7 +78,8 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                         });
 
                         if(!response.ok){
-                            throw new Error('No se pudo cargar la imagen del sistema')
+                            console.warn('No se pudo cargar la imagen del sistema, usando placeholder');
+                            return;
                         }
 
                         const blob = await response.blob();
@@ -86,7 +93,8 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                         });
 
                         if(!response.ok){
-                            throw new Error('No se pudo cargar la imagen del sistema')
+                            throw new Error('No se pudo cargar la imagen del sistema, usando placeholder');
+                            return;
                         }
 
                         const blob = await response.blob();
@@ -97,7 +105,7 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                     }
                 } catch (error) {
                     console.error('Error al cargar la imagen del sistema:', error);
-                    toast.error('No se pudo cargar la imagen del sistema');
+                    // No mostrar error al usuario, solo usar placeholder
                     setImagenPrevia('/placeholder-logo.png');
                 }
             }
@@ -105,13 +113,23 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
         cargarImagenDesdeUrl();
     }, [sistema])
 
+    useEffect(() => {
+        const cargarEmpresas = async () => {
+            try {
+                const response = await getEmpresas(1, 1000); // Obtener todas las empresas
+                setEmpresas(response.data || []);
+            } catch (error) {
+                console.error('Error al cargar empresas:', error);
+            }
+        };
+        cargarEmpresas();
+    }, []);
+
     const preparePayload = (data: SistemaFormValues, imgSistema: string, id_imagen?: number) => {
         const {files, ...formData } = data;
         return {
             ...formData,
             img_sistema: imgSistema,
-            id_imagen,
-            
         };
     };
 
@@ -148,13 +166,17 @@ const handleFormSubmit = async (data: SistemaFormValues) => {
     try {
         setLoading(true);
         let imSistema = sistema?.imgSistema || "";
-        let id_imagen: number | undefined = sistema?.idImagen;
+        let id_imagen: number | undefined = undefined;
         const file = data.files?.[0];
-
+        
         if(file) {
-            const { ruta, idImagen} = await handleImageUpload(file, id_imagen);
+            console.log('DEBUG: Subiendo imagen...');
+            const { ruta, idImagen } = await handleImageUpload(file);
             imSistema = ruta;
             id_imagen = idImagen;
+            console.log('DEBUG: Imagen subida:', { ruta, idImagen });
+        } else {
+            console.log('DEBUG: No hay archivo para subir');
         }
 
         if (isEditing && sistema) {
@@ -194,7 +216,28 @@ const handleCreateFlow = async (data: SistemaFormValues, file: File | undefined,
             imSistema = ruta;
             id_imagen = idImagen;
         }
-        await handleCreateSistema(data, imSistema, id_imagen);
+        
+        // Crear el sistema primero
+        const nuevoSistema = await handleCreateSistema(data, imSistema, id_imagen);
+        
+        // Si se seleccionó una empresa, crear la relación empresa-sistema
+        if (selectedEmpresa) {
+            try {
+                await createEmpresaSistema({
+                    idEmpresa: selectedEmpresa,
+                    idSistema: nuevoSistema.idSistema,
+                    fechaInicio: new Date().toISOString().split('T')[0], // Fecha actual
+                    fechaFin: new Date().toISOString().split('T')[0], // Fecha actual (puede ser modificada después)
+                    esActivo: true
+                });
+                toast.success('Sistema creado y asignado a la empresa correctamente');
+            } catch (error) {
+                console.error('Error al asignar sistema a empresa:', error);
+                toast.warning('Sistema creado pero no se pudo asignar a la empresa');
+            }
+        } else {
+            toast.success('Sistema creado correctamente');
+        }
     } catch (error) {
         if (id_imagen) await deleteImage(id_imagen);
         throw new Error('Error al crear el sistema');
@@ -260,6 +303,24 @@ const handleCreateFlow = async (data: SistemaFormValues, file: File | undefined,
                             />
                         </FormFieldWrapper>
 
+                        {/* Empresa Asignada */}
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                Empresa asignada
+                            </label>
+                            <Select
+                                value={selectedEmpresa?.toString() || ""}
+                                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSelectedEmpresa(e.target.value ? parseInt(e.target.value) : null)}
+                                placeholder="Seleccione una empresa (opcional)"
+                                options={empresas.map((empresa) => ({
+                                    value: empresa.idEmpresa.toString(),
+                                    label: empresa.razonSocial
+                                    
+                                }))}
+                            />
+                            
+                        </div>
+
                         {/* Imagen del Sistema */}
                         <div className="space-y-2">
                             <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
@@ -271,9 +332,11 @@ const handleCreateFlow = async (data: SistemaFormValues, file: File | undefined,
                                     if (files.length > 0) {
                                         setFile(files[0]);
                                         setImagenPrevia(URL.createObjectURL(files[0]));
+                                        form.setValue('files', [files[0]]);
                                     } else {
                                         setFile(null);
                                         setImagenPrevia(null);
+                                        form.setValue('files', []);
                                     }
                                 }}
                                 maxFiles={1}
@@ -317,20 +380,6 @@ const handleCreateFlow = async (data: SistemaFormValues, file: File | undefined,
                                     )}
                                 </div>
                             </FileUpload>
-                            <input
-                                type="file"
-                                {...form.register('files')}
-                                className="hidden"
-                                accept="image/*"
-                                onChange={(e) => {
-                                    if (e.target.files && e.target.files[0]) {
-                                        const file = e.target.files[0];
-                                        setFile(file);
-                                        setImagenPrevia(URL.createObjectURL(file));
-                                        form.setValue('files', [file]);
-                                    }
-                                }}
-                            />
                         </div>
 
                         {/* Estado Activo */}

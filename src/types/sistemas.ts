@@ -7,5 +7,4 @@ export interface Sistema {
   esActivo: boolean;
   createdAt: string;
   updatedAt: string;
-  idImagen: number;
 }

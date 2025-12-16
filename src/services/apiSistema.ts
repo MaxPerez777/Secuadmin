@@ -28,18 +28,18 @@ export async function getSistemas(
                 data: [],
                 meta: {
                     total: 0,
-                    currentPage: page,
-                    lastPage: 1,
-                    perPage: perPage
+                    page: page,
+                    pages: 1,
+                    limit: perPage
                 }
             };
         }
 
         const meta = {
             total: json.meta.total || 0,
-            currentPage: json.meta.page || page,
-            lastPage: json.meta.pages || 1,
-            perPage: json.meta.limit || perPage
+            page: json.meta.page || page,
+            pages: json.meta.pages || 1,
+            limit: json.meta.limit || perPage
         };
 
         return {
@@ -52,9 +52,9 @@ export async function getSistemas(
             data: [],
             meta: {
                 total: 0,
-                currentPage: page,
-                lastPage: 1,
-                perPage: perPage
+                page: page,
+                pages: 1,
+                limit: perPage
             }
         };
     }

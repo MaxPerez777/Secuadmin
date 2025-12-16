@@ -89,7 +89,7 @@ export default function SistemaList() {
       }
     };
     fetchData();
-  }, []);
+  }, [refreshTrigger]);
 
   const refreshList = useCallback(() => {
     if (isRefreshing.current) return;
@@ -157,16 +157,14 @@ export default function SistemaList() {
     []
   )
 
-  const columns = useMemo(() => Actions({
-    onEdit,
-    onDelete,
-  }), [handleOpenEditModal])
+  
 
   const handleCloseModal = useCallback(() => {
     setModalType(null);
     setSistemaEdit(undefined);
     setShowModalContainer(false);
-  }, [setShowModalContainer]);
+    setDeleteDialogOpen(false);
+  }, [])
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-3">
@@ -212,24 +210,12 @@ export default function SistemaList() {
         {filteredSistemas.map((sistema) => (
           <Card key={sistema.idSistema} className="relative overflow-hidden hover:shadow-lg transition-shadow w-full min-w-[370px]">
             {/* Imagen del sistema (placeholder por ahora) */}
-            <div className="w-full h-55 bg-gray-100 flex items-center justify-center cursor-pointer">
+            <div className="w-full h-55 bg-gray-100 flex items-center justify-center cursor-pointer relative">
               <Actions
+                sistema={sistema}
                 onEdit={handleOpenEditModal}
-                onDelete={handleConfirmDelete}
+                onDelete={onDelete}
               />
-              <ModalContainerComponent onClose={handleCloseModal}>
-                {(modalType === "register" || modalType === "edit") ? (
-                  <SistemaForm
-                    sistema={modalType === "edit" ? sistemaEdit : undefined}
-                    onSuccess={() => {
-                      handleCloseModal();
-                      refreshList();
-                    }}
-                    closeModal={handleCloseModal}
-                  />
-                ) : null}
-
-              </ModalContainerComponent>
               <img src={sistema.imgSistema}
                 alt={sistema.nombre}
                 //className="max-w-full max-h-full object-contain"
@@ -313,7 +299,21 @@ export default function SistemaList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Modal Container - Fuera del mapa para evitar múltiples renderizados */}
+      <ModalContainerComponent onClose={handleCloseModal}>
+        {(modalType === "register" || modalType === "edit") ? (
+          <SistemaForm
+            sistema={modalType === "edit" ? sistemaEdit : undefined}
+            onSuccess={() => {
+              handleCloseModal();
+              refreshList();
+            }}
+            closeModal={handleCloseModal}
+          />
+        ) : null}
+      </ModalContainerComponent>
     </div>
 
   );
-} 
+}

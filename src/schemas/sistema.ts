@@ -6,4 +6,5 @@ export const sistemaSchema = z.object({
     descripcion: z.string().min(1, { message: "La descripción es requerida" }).max(500, { message: "La descripción debe tener menos de 500 caracteres" }),
     es_activo: z.boolean().default(false),
     version: z.string().min(1, { message: "La version es requerida" }).max(10, { message: "La version debe tener menos de 10 caracteres" }),
+    files: z.array(z.any()).optional(),
 })
