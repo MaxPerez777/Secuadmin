@@ -24,9 +24,43 @@ export async function getEmpresaSistemas(
     try {
         const response = await fetch(url, {
             credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+            },
         });
 
         if (!response.ok) {
+            // Si hay un error 400, intentamos sin el parámetro idSistema
+            if (response.status === 400 && idSistema) {
+                console.warn('Error 400 al obtener relaciones, intentando sin filtro...');
+                const newUrl = url.replace(`&idSistema=${idSistema}`, '');
+                const newResponse = await fetch(newUrl, {
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+                
+                if (!newResponse.ok) {
+                    throw new Error(`Error al obtener relaciones empresa-sistema: ${newResponse.status}`);
+                }
+                
+                const json = await newResponse.json();
+                // Filtramos por idSistema manualmente si es necesario
+                if (idSistema && json.data) {
+                    json.data = json.data.filter((rel: any) => rel.idSistema === idSistema);
+                    json.meta.total = json.data.length;
+                }
+                return {
+                    data: json.data || [],
+                    meta: {
+                        total: json.meta?.total || json.data?.length || 0,
+                        currentPage: json.meta?.page || page,
+                        lastPage: json.meta?.pages || 1,
+                        perPage: json.meta?.limit || perPage
+                    }
+                };
+            }
             throw new Error(`Error al obtener relaciones empresa-sistema: ${response.status}`);
         }
 
@@ -156,43 +190,65 @@ export async function updateEmpresaSistema(
     }
 }
 
-export async function deleteEmpresaSistema(idEmpresa: number, idSistema: number): Promise<void> {
+export const deleteEmpresaSistema = async (idEmpresa: number, idSistema: number): Promise<void> => {
     try {
-        const url = `/api/proxy?service=config&path=empresa-sistema/empresa/${idEmpresa}/sistema/${idSistema}`;
-        
+        const url = `/api/proxy?service=config&path=empresa-sistema/${idEmpresa}/${idSistema}`;
+        console.log('URL de eliminación:', url);
         const response = await fetch(url, {
-            method: "DELETE",
+            method: 'DELETE',
             headers: {
-                "Content-Type": "application/json",
+                'Content-Type': 'application/json',
             },
             credentials: 'include',
         });
 
-        const responseText = await response.text();
-        
-        let data;
-        try {
-            data = responseText ? JSON.parse(responseText) : {};
-        } catch (e) {
-            console.error('La respuesta no es un JSON válido');
-            throw new Error(`La respuesta del servidor no es un JSON válido: ${responseText}`);
-        }
-        
+        console.log('Respuesta de eliminación:', {status: response.status, statusText: response.statusText});
+
         if (!response.ok) {
-            let errorMessage = 'Error desconocido';
-            if (data?.message) {
-                errorMessage = typeof data.message === 'string' ? data.message : JSON.stringify(data.message);
-            } else if (data?.error) {
-                errorMessage = typeof data.error === 'string' ? data.error : JSON.stringify(data.error);
-            } else {
-                errorMessage = `Error ${response.status}: ${response.statusText}`;
+            if (response.status === 404) {
+                console.log(`La relación empresa ${idEmpresa} - sistema ${idSistema} ya no existe`);
+                return;
             }
+            
+            const errorData = await response.json().catch(() => ({}));
+            const errorMessage = errorData.message || `Error ${response.status}: ${response.statusText}`;
             throw new Error(errorMessage);
         }
-        
-        return;
+        console.log(`Relación empresa ${idEmpresa} - sistema ${idSistema} eliminada correctamente`);
     } catch (error) {
-        console.error('Error al eliminar relación empresa-sistema:', error);
+        console.error('Error en deleteEmpresaSistema:', error);
         throw error;
+        console.log('Error al eliminar la relacion con empresa-sistema');
+    }
+};
+
+export async function DeleteRelationEmpresaSistema(idSistema: number): Promise<void> {
+    try {
+        // Primero intentamos obtener las relaciones
+        let relaciones;
+        try {
+            relaciones = await getEmpresaSistemas(1, 100, '', undefined, idSistema);
+        } catch (error) {
+            console.warn('No se pudieron obtener las relaciones:', error);
+            return; // Si falla, asumimos que no hay relaciones
+        }
+    
+        if (!relaciones?.data || relaciones.data.length === 0) {
+            return; // No hay relaciones para eliminar
+        }
+
+        // Eliminamos cada relación
+        const deletePromises = relaciones.data.map(relacion => 
+            deleteEmpresaSistema(relacion.idEmpresa, idSistema)
+                .catch(error => {
+                    console.error(`Error al eliminar relación con empresa ${relacion.idEmpresa}:`, error);
+                })
+        );
+
+        await Promise.all(deletePromises);
+
+    } catch (error) {
+        console.error('Error al eliminar relaciones empresa-sistema:', error);
+        // No lanzamos el error, ya que podríamos continuar con la eliminación del sistema
     }
 }

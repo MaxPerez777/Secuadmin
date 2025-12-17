@@ -147,44 +147,33 @@ export async function updateSistema(id: number, sistemaData: Partial<Sistema>): 
     }
 }
 
-export async function deleteSistema(id: number): Promise<void> {
+export const deleteSistema = async (idSistema: number): Promise<void> => {
     try {
-        const response = await fetch(`/api/proxy?service=config&path=sistemas/${id}`, {
-            method: "DELETE",
+        const url = `/api/proxy?service=config&path=sistemas/${idSistema}`;
+
+        const response = await fetch(url, {
+            method: 'DELETE',
             headers: {
-                "Content-Type": "application/json",
+                'Content-Type': 'application/json',
             },
             credentials: 'include',
         });
 
-        const responseText = await response.text();
-        
-        let data;
-        try {
-            data = responseText ? JSON.parse(responseText) : {};
-        } catch (e) {
-            console.error('La respuesta no es un JSON válido');
-            throw new Error(`La respuesta del servidor no es un JSON válido: ${responseText}`);
-        }
-        
         if (!response.ok) {
-            let errorMessage = 'Error desconocido';
-            if (data?.message) {
-                errorMessage = typeof data.message === 'string' ? data.message : JSON.stringify(data.message);
-            } else if (data?.error) {
-                errorMessage = typeof data.error === 'string' ? data.error : JSON.stringify(data.error);
-            } else {
-                errorMessage = `Error ${response.status}: ${response.statusText}`;
+            if (response.status === 404) {
+                console.log(`El sistema con ID ${idSistema} ya no existe`);
+                return; // Consideramos exitoso si ya no existe
             }
+            
+            const errorData = await response.json().catch(() => ({}));
+            const errorMessage = errorData.message || `Error ${response.status}: ${response.statusText}`;
             throw new Error(errorMessage);
         }
-        
-        return;
     } catch (error) {
-        console.error('Error al eliminar sistema:', error);
+        console.error('Error en deleteSistema:', error);
         throw error;
     }
-}
+};
 
 type UploadImageResponse = {
     ruta: string;
@@ -322,22 +311,33 @@ export async function updateImage(id: number, file: File): Promise<UploadImageRe
     }
 }
 
-export async function deleteImage(id: number): Promise<void> {
-    const response = await fetch(`/api/proxy?service=config&path=imagenes/${id}`, {
-        method: 'DELETE',
-    });
+export const deleteImage = async (idImagen: number): Promise<void> => {
+    try {
+        const url = `/api/proxy?service=config&path=imagenes/${idImagen}`;
 
-    if (!response.ok) {
-        if (response.status === 404) {
-            throw new Error('Imagen no encontrada');
-        } else {
-            const text = await response.text();
-            throw new Error(`Error al eliminar la imagen: ${text}`);
+        const response = await fetch(url, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            credentials: 'include',
+        });
+
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.log(`La imagen con ID ${idImagen} ya no existe`);
+                return; // Consideramos exitoso si la imagen ya no existe
+            }
+            
+            const errorData = await response.json().catch(() => ({}));
+            const errorMessage = errorData.message || `Error ${response.status}: ${response.statusText}`;
+            throw new Error(errorMessage);
         }
+    } catch (error) {
+        console.error('Error en deleteImage:', error);
+        throw error;
     }
-
-    console.log(`Imagen con ID ${id} eliminada exitosamente.`);
-}
+};
 export async function searchImage(urlImage: string): Promise<UploadImageResponse> {
     try {
         console.log(`Buscando imagen con URL: ${urlImage}`);
