@@ -1,5 +1,15 @@
 import { EmpresaSistema } from "@/types/empresaSistema";
-import { PaginatedResponse } from "./apiPropiedades";
+
+
+export interface PaginatedResponse<T> {
+    data: T[];
+    meta: {
+        total: number;
+        page: number;
+        pages: number;
+        limit: number;
+    };
+}
 
 
 export async function getEmpresaSistemas(
@@ -55,9 +65,9 @@ export async function getEmpresaSistemas(
                     data: json.data || [],
                     meta: {
                         total: json.meta?.total || json.data?.length || 0,
-                        currentPage: json.meta?.page || page,
-                        lastPage: json.meta?.pages || 1,
-                        perPage: json.meta?.limit || perPage
+                        page: json.meta?.page || page,
+                        pages: json.meta?.pages || 1,
+                        limit: json.meta?.limit || perPage
                     }
                 };
             }
@@ -80,9 +90,9 @@ export async function getEmpresaSistemas(
 
         const meta = {
             total: json.meta.total || 0,
-            currentPage: json.meta.page || page,
-            lastPage: json.meta.pages || 1,
-            perPage: json.meta.limit || perPage
+            page: json.meta.page || page,
+            pages: json.meta.pages || 1,
+            limit: json.meta.limit || perPage
         };
 
         return {
@@ -147,45 +157,43 @@ export async function createEmpresaSistema(empresaSistemaData: Omit<EmpresaSiste
 }
 
 export async function updateEmpresaSistema(
-    idEmpresa: number, 
-    idSistema: number, 
-    empresaSistemaData: Partial<Omit<EmpresaSistema, 'idEmpresa' | 'idSistema'>>
+    idEmpresa: number,
+    idSistema: number,
+    data: any
 ): Promise<EmpresaSistema> {
     try {
-        const response = await fetch(`/api/proxy?service=config&path=empresa-sistema/empresa/${idEmpresa}/sistema/${idSistema}`, {
-            method: "PATCH",
+        console.log('Enviando datos de actualización:', {
+            idEmpresa,
+            idSistema,
+            data
+        });
+
+        // URL corregida: usamos el endpoint correcto con clave primaria compuesta
+        const response = await fetch(`/api/proxy?service=config&path=empresa-sistema/${idEmpresa}/${idSistema}`, {
+            method: "PATCH",  // Usamos PATCH como está en el backend
             headers: {
                 "Content-Type": "application/json",
             },
-            body: JSON.stringify(empresaSistemaData),
+            body: JSON.stringify(data),
             credentials: 'include',
         });
 
-        const responseText = await response.text();
-        
-        let data;
-        try {
-            data = JSON.parse(responseText);
-        } catch (e) {
-            console.error('La respuesta no es un JSON válido');
-            throw new Error(`La respuesta del servidor no es un JSON válido: ${responseText}`);
-        }
-        
         if (!response.ok) {
-            let errorMessage = 'Error desconocido';
-            if (data?.message) {
-                errorMessage = typeof data.message === 'string' ? data.message : JSON.stringify(data.message);
-            } else if (data?.error) {
-                errorMessage = typeof data.error === 'string' ? data.error : JSON.stringify(data.error);
-            } else {
-                errorMessage = `Error ${response.status}: ${response.statusText}`;
-            }
-            throw new Error(errorMessage);
+            const errorData = await response.json().catch(() => ({}));
+            console.error('Error en la respuesta del servidor:', {
+                status: response.status,
+                statusText: response.statusText,
+                errorData
+            });
+            throw new Error(errorData.message || 'Error al actualizar la relación');
         }
-        
-        return data;
+
+        const result = await response.json();
+        console.log('Actualización exitosa:', result);
+        return result;
+
     } catch (error) {
-        console.error('Error al actualizar relación empresa-sistema:', error);
+        console.error('Error en updateEmpresaSistema:', error);
         throw error;
     }
 }
@@ -218,7 +226,6 @@ export const deleteEmpresaSistema = async (idEmpresa: number, idSistema: number)
     } catch (error) {
         console.error('Error en deleteEmpresaSistema:', error);
         throw error;
-        console.log('Error al eliminar la relacion con empresa-sistema');
     }
 };
 

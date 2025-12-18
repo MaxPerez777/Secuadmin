@@ -1,5 +1,5 @@
 import { Opcion } from "@/types/opciones"
-import { PaginatedResponse } from "./apiPropiedades";
+import { totalmem } from "os";
 
 
 
@@ -10,37 +10,63 @@ import { PaginatedResponse } from "./apiPropiedades";
  * @param search Término de búsqueda opcional
  * @returns Promise con la respuesta paginada de opciones
  */
+
+export interface PaginatedResponse<T> {
+    data: T[];
+    meta: {
+        total: number;
+        currentPage: number;
+        lastPage: number;
+        perPage: number;
+    };
+}
 export async function getOpciones(
-    page: number = 1,
-    perPage: number = 10,
+    page: number = 1, 
+    perPage: number = 1000,
     search?: string
 ): Promise<PaginatedResponse<Opcion>> {
-    const url = new URL(`/api/proxy?service=config&path=opciones`);
-    url.searchParams.append('page', page.toString());
-    url.searchParams.append('limit', perPage.toString());
-    
-    if (search) {
-        url.searchParams.append('search', search);
-    }
-
     try {
-        const response = await fetch(url.toString(), {
+        const response = await fetch(`/api/proxy?service=config&path=opciones&page=${page}&limit=${perPage}`, {
             credentials: 'include',
-            headers: {
-                'Accept': 'application/json',
-            },
-        });
+        })
 
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(
-                errorData.message || `Error al obtener opciones: ${response.status}`
-            );
+        if(!response.ok){
+            throw new Error(`Error al obtener empresas: ${response.status}`)
         }
 
-        return await response.json();
+        const json = await response.json();
+        if(!json.data){
+            return{
+                data: [],
+                meta: {
+                    total: 0,
+                    currentPage: page,
+                    lastPage: 1,
+                    perPage: perPage
+                }
+            };
+        }
+        const meta = {
+            total: json.meta.total || 0,
+            currentPage: json.meta.page || page,
+            lastPage: json.meta.pages || 1,
+            perPage: json.meta.limit || perPage
+        }
+        return {
+            data: json.data,
+            meta: meta
+        };
     } catch (error) {
-        console.error('Error en getOpciones:', error);
+        return{
+                data: [],
+                meta: {
+                    total: 0,
+                    currentPage: page,
+                    lastPage: 1,
+                    perPage: perPage
+                }
+            };
+        console.error(`Error al obtener opciones: ${error}`);
         throw error;
     }
 }

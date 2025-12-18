@@ -80,17 +80,15 @@ export default function SistemaList() {
   const isRefreshing = useRef(false);
 
   const getEmpresaSistema = (idSistema: number): string => {
+    
     if (!empresaSistemas?.length) return 'Cargando...';
     if (!empresas?.length) return 'Cargando...';
     if (!sistemas.some(s => s.idSistema === idSistema)) return 'Sistema no encontrado';
 
-    const ahora = new Date();
     const relacion = empresaSistemas.find(rel => {
       const esActivo = rel.esActivo !== false;
-      const fechaInicio = rel.fechaInicio ? new Date(rel.fechaInicio) : new Date(0);
-      const fechaFin = rel.fechaFin ? new Date(rel.fechaFin) : new Date('2100-01-01');
-      const fechaValida = ahora >= fechaInicio && ahora <= fechaFin;
-      return rel.idSistema === idSistema && esActivo && fechaValida;
+      // Eliminar validación de fechas para mostrar todas las relaciones activas
+      return rel.idSistema === idSistema && esActivo;
     });
 
     if (!relacion) return 'Sin empresa asignada';

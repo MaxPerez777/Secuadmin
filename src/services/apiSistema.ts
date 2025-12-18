@@ -1,6 +1,5 @@
 import { Sistema } from "@/types/sistemas"
 import { PaginatedResponse } from "./apiPropiedades";
-import { file } from "zod";
 
 export async function getSistemas(
     page: number = 1,
