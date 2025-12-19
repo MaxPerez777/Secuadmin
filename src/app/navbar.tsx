@@ -1,6 +1,6 @@
 import { useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
-import { ChevronDown, User, UserRoundCog, Settings, LogOut } from "lucide-react";
+import { ChevronDown, User, UserRoundCog, Settings, LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { colors } from "@mui/material";
@@ -8,6 +8,7 @@ import { useState } from "react";
 
 export default function Navbar() {
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const router = useRouter();
     const { logout } = useAuth();
     const pathname = usePathname();
@@ -38,22 +39,33 @@ export default function Navbar() {
         setIsDropdownOpen(!isDropdownOpen);
     }
 
+    const toggleMobileMenu = () => {
+        setIsMobileMenuOpen(!isMobileMenuOpen);
+    }
+
     return (
         <header className="bg-white relative">
-            <div className="flex items-center justify-between px-5 py-4 shadow-lg">
+            <div className="flex items-center justify-between px-4 md:px-5 py-4 shadow-lg">
                 
                 <div className="flex items-center space-x-8">
-                    <div className="px-5 flex justify-center">
+                    <div className="px-2 md:px-5 flex justify-center">
                         <Image
                             src="/logov6.png"
                             alt="Logo de la empresa"
-                            width={150}
-                            height={50}
-                            className="h-15 w-auto"
+                            width={300}
+                            height={100}
+                            className="h-12 md:h-14 w-auto"
                             priority
+                            quality={95}
                         />
                     </div>
-                    <nav className="hidden md:flex space-x-8 px-20">
+                    <button
+                        onClick={toggleMobileMenu}
+                        className="md:hidden p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    >
+                        {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                    </button>
+                    <nav className={`${isMobileMenuOpen ? 'flex' : 'hidden'} md:flex flex-col md:flex-row absolute md:relative top-full left-0 w-full md:w-auto bg-white md:bg-transparent shadow-lg md:shadow-none z-50 space-y-2 md:space-y-0 md:space-x-8 px-4 md:px-20 py-4 md:py-0`}>
                         {menuItems.map((item) => {
                             const isActive = pathname === item.href;
                         

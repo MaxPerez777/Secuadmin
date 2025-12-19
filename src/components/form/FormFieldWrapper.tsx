@@ -35,8 +35,8 @@ export default function FormFieldWrapper({
       name={name}
       control={control}
       render={({ field }) => (
-        <FormItem className={`relative ${className}`} style={zIndex ? { zIndex } : undefined}>
-          <FormLabel className={labelClassName || "text-[#0C4A6E] text-sm mb-1 block"}>{label}</FormLabel>
+        <FormItem className={`relative w-full ${className}`} style={zIndex ? { zIndex } : undefined}>
+          <FormLabel className={labelClassName || "text-black text-sm mb-1 block"}>{label}</FormLabel>
           <FormControl className="text-gray-500 placeholder:text-gray-500">
             {typeof children === 'function' ? (children as (field: ControllerRenderProps<any, string>) => ReactNode)(field) : children}
           </FormControl>

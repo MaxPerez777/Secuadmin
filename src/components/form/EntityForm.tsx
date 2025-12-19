@@ -39,8 +39,8 @@ export default function EntityForm<T extends FieldValues>({
   submitTooltip,
 }: EntityFormProps<T>): React.ReactElement {
   return (
-    <div className="p-2 max-w-4xl mx-auto w-full">
-      <h2 className={titleClassName || "text-xl font-bold mb-8 text-[#0C4A6E] pb-2"}>
+    <div className="p-2 max-w-3xl mx-auto w-full">
+      <h2 className={titleClassName || "text-2xl font-bold mb-8 text-black pb-0"}>
         {title}
       </h2>
 
@@ -56,21 +56,11 @@ export default function EntityForm<T extends FieldValues>({
           {children}
 
           {/* Botones de acción */}
-          <div className="flex justify-end space-x-2 pt-4 border-t">
-            {onCancel && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onCancel}
-                className="w-24 bg-red-400 text-white font-bold"
-              >
-                {cancelButtonText}
-              </Button>
-            )}
+          <div className="flex flex-col md:flex-row justify-center md:space-x-6 pt-4 border-t space-y-2 md:space-y-0">            
             <Button 
               type="submit" 
               disabled={isSubmitting || submitButtonDisabled}
-              className="w-24 bg-[#0C4A6E] text-white font-bold"
+              className="w-full md:w-76 h-15 bg-[#313A71] hover:bg-[#10174B] text-white font-bold text-2xl rounded-xl cursor-pointer"
               title={submitTooltip}
             >
               {isSubmitting ? (
@@ -84,6 +74,15 @@ export default function EntityForm<T extends FieldValues>({
                 submitButtonText || (isEditing ? "Actualizar" : "Crear")
               )}
             </Button>
+            {onCancel && (
+              <Button
+                type="button"
+                onClick={onCancel}
+                className="w-full md:w-76 h-15 border-2 border-red-500 text-red-500 hover:text-white hover:border-none hover:bg-red-500 font-bold text-2xl rounded-xl cursor-pointer"
+              >
+                {cancelButtonText}
+              </Button>
+            )}
           </div>
         </form>
       </Form>

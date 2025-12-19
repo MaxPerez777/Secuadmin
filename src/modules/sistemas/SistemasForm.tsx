@@ -14,11 +14,8 @@ import { useAlert } from "@/contexts/AlertContext"
 import EntityForm from "@/components/form/EntityForm"
 import FormFieldWrapper from "@/components/form/FormFieldWrapper"
 import { Input } from "@/components/ui/input"
-import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
 import { DialogContent } from "@/components/ui/dialog"
-import { Select } from "@/components/ui/select"
-
 import {
     FileUpload,
     FileUploadDropzone,
@@ -32,6 +29,7 @@ import {
 import { CloudUpload, X } from "lucide-react"
 
 import { toast } from "sonner"
+import { Checkbox } from "@mui/material"
 
 // 1. Tipos mejorados
 type SistemaFormValues = z.infer<typeof sistemaSchema> & {
@@ -49,11 +47,11 @@ interface SistemaFormProps {
 }
 
 type EmpresaSistemaPayload = {
-  id_empresa: number;
-  id_sistema: number;
-  fecha_inicio: string;
-  fecha_fin: string;
-  es_activo: boolean;
+    id_empresa: number;
+    id_sistema: number;
+    fecha_inicio: string;
+    fecha_fin: string;
+    es_activo: boolean;
 };
 
 
@@ -244,13 +242,13 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
             }
 
             // Extraer el ID correcto del sistema guardado
-            const idSistemaGuardado = 'data' in sistemaGuardado 
-                ? (sistemaGuardado as unknown as { message: string; data: Sistema }).data.idSistema 
+            const idSistemaGuardado = 'data' in sistemaGuardado
+                ? (sistemaGuardado as unknown as { message: string; data: Sistema }).data.idSistema
                 : (sistemaGuardado as Sistema).idSistema;
             console.log('sistemaGuardado.idSistema:', idSistemaGuardado);
 
             // 2. Manejo de relación empresa-sistema (después de obtener sistemaGuardado.idSistema)
-            
+
             // Caso 1: Nuevo sistema con empresa seleccionada
             if (!isEditing && data.idEmpresa) {
                 console.log('Nuevo sistema con empresa, creando relación');
@@ -266,7 +264,7 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                 // Obtener la relación existente para comparar
                 const relaciones = await getEmpresaSistemas(1, 1000);
                 const relacionExistente = relaciones.data?.find(r => r.idSistema === sistema.idSistema);
-                
+
                 if (relacionExistente && relacionExistente.idEmpresa !== data.idEmpresa) {
                     console.log('Cambiando de empresa - eliminando relación anterior y creando nueva');
                     await deleteEmpresaSistema(relacionExistente.idEmpresa, relacionExistente.idSistema);
@@ -290,11 +288,11 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                     const fechaFinFormateada = data.fechaFin ? new Date(data.fechaFin).toISOString().split('T')[0] : '';
                     const fechaInicioExistente = relacionExistente.fechaInicio ? new Date(relacionExistente.fechaInicio).toISOString().split('T')[0] : '';
                     const fechaFinExistente = relacionExistente.fechaFin ? new Date(relacionExistente.fechaFin).toISOString().split('T')[0] : '';
-                    
-                    const fechasCambiaron = fechaInicioFormateada !== fechaInicioExistente || 
-                                         fechaFinFormateada !== fechaFinExistente ||
-                                         relacionExistente.esActivo !== (data.esActivo ?? true);
-                    
+
+                    const fechasCambiaron = fechaInicioFormateada !== fechaInicioExistente ||
+                        fechaFinFormateada !== fechaFinExistente ||
+                        relacionExistente.esActivo !== (data.esActivo ?? true);
+
                     if (fechasCambiaron) {
                         console.log('Misma empresa pero fechas/estado cambiaron - actualizando relación');
                         await manejarRelacionEmpresa(idSistemaGuardado, {
@@ -328,128 +326,128 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
 
     // Render del formulario
     return (
-        <DialogContent className="md:min-w-[700px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-full md:min-w-[250px] max-h-[90vh] md:max-h-[110vh] overflow-y-auto">
             <EntityForm<SistemaFormValues>
-                title={isEditing ? "Editar sistema" : "Nuevo sistema"}
+                title={isEditing ? `Editando Sistema: ${sistema?.nombre}` : "Registrar Sistema"}
                 form={form}
                 onSubmit={onSubmit}
                 isEditing={isEditing}
                 isSubmitting={loading}
                 onCancel={closeModal}
             >
-                <div className="space-y-4">
-                    {/* Campos del formulario */}
-                    <FormFieldWrapper name="nombre" control={form.control} label="Nombre">
-                        <Input placeholder="Nombre del sistema"
-                            {...form.register('nombre')} />
-                    </FormFieldWrapper>
-
-                    <FormFieldWrapper name="version" control={form.control} label="Versión">
-                        <Input placeholder="Versión"
-                            {...form.register('version')} />
-                    </FormFieldWrapper>
-
-                    <FormFieldWrapper name="descripcion" control={form.control} label="Descripción">
-                        <textarea
-                            className="w-full min-h-[100px] p-2 border rounded"
-                            placeholder="Descripción del sistema"
-                            {...form.register('descripcion')}
-                        />
-                    </FormFieldWrapper>
-
-                    {/* Selector de empresa */}
-                    <FormFieldWrapper name="idEmpresa" control={form.control} label="Seleccione una empresa">
-                        <select
-                            {...form.register('idEmpresa', { valueAsNumber: true })}
-                            className="w-full p-2 border rounded"
-                        >
-                            <option value="">Seleccione una empresa</option>
-                            {empresas.map(empresa => (
-                                <option key={empresa.idEmpresa} value={empresa.idEmpresa}>
-                                    {empresa.razonSocial}
-                                </option>
-                            ))}
-                        </select>
-                    </FormFieldWrapper>
-
-                    {/* Fechas */}
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormFieldWrapper name="fechaInicio" control={form.control} label="Fecha de inicio">
+                <div className="space-y-2 p-2 md:p-4">
+                    {/* Nombre / Empresa */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ">
+                        <FormFieldWrapper name="nombre" control={form.control} label="Nombre del Sistema">
                             <Input
-                                type="date"
-                                {...form.register('fechaInicio')}
-                                min={new Date().toISOString().split('T')[0]}
-                                max={new Date(Date.now() + 5 * 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
+                                type="text"
+                                placeholder="Inmobis"
+                                {...form.register("nombre")}
+                                className="w-full max-w-xs h-10 md:h-12 rounded-md border bg-background px-3 text-sm md:text-base"
                             />
                         </FormFieldWrapper>
-                        <FormFieldWrapper name="fechaFin" control={form.control} label="Fecha de fin (opcional)">
-                            <Input
-                                type="date"
-                                {...form.register('fechaFin')}
-                                min={form.watch('fechaInicio') || new Date().toISOString().split('T')[0]}
-                                max={new Date(Date.now() + 10 * 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
-                            />
+
+                        <FormFieldWrapper name="idEmpresa" control={form.control} label="Asignar Empresa">
+                            <select
+                                {...form.register("idEmpresa", { valueAsNumber: true })}
+                                className="w-full max-w-xs h-10 md:h-12 rounded-md border border-input bg-background px-3 text-sm md:text-base cursor-pointer"
+                            >
+                                <option value="">Seleccione una empresa</option>
+                                {empresas.map((empresa) => (
+                                    <option 
+                                        key={empresa.idEmpresa} 
+                                        value={empresa.idEmpresa}
+                                        className="bg-white text-[#313A71] cursor-pointer"
+                                    >
+                                        {empresa.razonSocial}
+                                    </option>
+                                ))}
+                            </select>
                         </FormFieldWrapper>
                     </div>
 
-                    {/* Estado activo */}
-                    <FormFieldWrapper name="esActivo" control={form.control} label="Estado">
-                        <div className="flex items-center space-x-2">
-                            <Switch
-                                id="esActivo"
-                                checked={form.watch('esActivo') ?? true}
-                                onCheckedChange={(checked) => form.setValue('esActivo', checked)}
-                            />
-                            <label htmlFor="esActivo">
-                                {form.watch('esActivo') ? 'Activo' : 'Inactivo'}
-                            </label>
-                        </div>
+                    {/* Descripción */}
+                    <FormFieldWrapper name="descripcion" control={form.control} label="Descripción">
+                        <textarea
+                            className="w-full min-h-[100px] md:min-h-[100px] rounded-md border p-2 text-sm md:text-base"
+                            placeholder="Sistema de la empresa Inmobis"
+                            {...form.register("descripcion")}
+                        />
                     </FormFieldWrapper>
 
-                    {/* Upload de imagen */}
-                    <FormFieldWrapper name="files" control={form.control} label="Imagen del sistema">
+                    {/* Fechas */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormFieldWrapper name="fechaInicio" control={form.control} label="Fecha de Inicio">
+                            <Input type="date" {...form.register("fechaInicio")}
+                            className="border-input cursor-text h-10 md:h-12 text-sm md:text-base" />
+                        </FormFieldWrapper>
+
+                        <FormFieldWrapper name="fechaFin" control={form.control} label="Fecha Final">
+                            <Input type="date" {...form.register("fechaFin")} 
+                            className="border-input cursor-text h-10 md:h-12 text-sm md:text-base"/>
+                        </FormFieldWrapper>
+                    </div>
+
+                    {/* Versión / Activo */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                        <FormFieldWrapper name="version" control={form.control} label="Versión del sistema">
+                            <Input type="text" placeholder="0.0.0" {...form.register("version")} className="h-10 md:h-12 text-sm md:text-base" />
+                        </FormFieldWrapper>
+
+                        <FormFieldWrapper name="esActivo" control={form.control} label="Activo">
+                            <div className="flex items-center gap-2 mt-2">
+                                <Checkbox
+                                    checked={form.watch("esActivo") ?? true}
+                                    onChange={(event) =>
+                                        form.setValue("esActivo", event.target.checked)
+                                    }
+                                />
+                            </div>
+                        </FormFieldWrapper>
+                    </div>
+
+                    {/* Imagen */}
+                    <FormFieldWrapper name="files" control={form.control} label="Imagen Sistema">
                         <FileUpload
                             value={file ? [file] : []}
                             onValueChange={handleFileChange}
                         >
                             {imagenPrevia ? (
-                                <div className="relative">
+                                <div className="relative w-fit">
                                     <img
                                         src={imagenPrevia}
-                                        alt="Vista previa"
-                                        className="max-h-40 rounded"
+                                        className="max-h-40 rounded-md border"
+                                        alt="preview"
                                     />
                                     <Button
                                         type="button"
-                                        variant="ghost"
+                                        variant="destructive"
                                         size="icon"
-                                        className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-destructive/80 p-0 text-white hover:bg-destructive"
+                                        className="absolute -top-2 -right-2 h-6 w-6 bg-white text-black cursor-pointer border border-gray-400 hover:border-orange-400"
                                         onClick={() => {
                                             setFile(null);
                                             setImagenPrevia(null);
-                                            form.setValue('files', []);
+                                            form.setValue("files", []);
                                         }}
                                     >
-                                        <X className="h-4 w-4" />
+                                        ✕
                                     </Button>
                                 </div>
                             ) : (
-                                <FileUploadDropzone>
-                                    <div className="flex flex-col items-center justify-center gap-2">
-                                        <CloudUpload className="h-10 w-10 text-muted-foreground" />
-                                        <div className="text-sm text-muted-foreground">
-                                            <span className="font-medium text-primary">Haz clic para subir</span> o arrastra una imagen
-                                        </div>
-                                        <p className="text-xs text-muted-foreground">
-                                            PNG, JPG, JPEG (máx. 2MB)
+                                <FileUploadDropzone className="cursor-pointer">
+                                    <div className="flex flex-col items-center justify-center gap-2 py-3 text-center border border-dashed rounded-md cursor-pointer">
+                                        <CloudUpload className="h-8 w-8 text-muted-foreground cursor-pointer" />
+                                        <p className="text-sm text-muted-foreground">
+                                            Arrastra y suelta los archivos que deseas subir o selecciona los archivos
                                         </p>
-                                    </div>
-                                </FileUploadDropzone>
-                            )}
-                        </FileUpload>
-                    </FormFieldWrapper>
-                </div>
-            </EntityForm>
-        </DialogContent>
-    );
+                                </div>
+                            </FileUploadDropzone>
+                        )}
+                    </FileUpload>
+                </FormFieldWrapper>
+            </div>
+        </EntityForm>
+    </DialogContent>
+);
+
 }

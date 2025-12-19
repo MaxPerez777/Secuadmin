@@ -239,6 +239,11 @@ input[type="email"],
 input[type="password"],
 input[type="search"],
 input[type="number"],
+input[type="date"],
+input[type="file"],
+input[type="checkbox"],
+input[type="button"],
+switch,
 textarea,
 select {
   border: 1px solid #a6abad !important;
@@ -252,6 +257,11 @@ input[type="email"]:hover,
 input[type="password"]:hover,
 input[type="search"]:hover,
 input[type="number"]:hover,
+input[type="date"]:hover,
+input[type="file"]:hover,
+input[type="checkbox"]:hover,
+input[type="button"]:hover,
+switch:hover,
 textarea:hover,
 select:hover {
   border-color: #F97316 !important;
@@ -263,6 +273,7 @@ input[type="email"]:focus,
 input[type="password"]:focus,
 input[type="search"]:focus,
 input[type="number"]:focus,
+input[type="date"]:focus,
 textarea:focus,
 select:focus {
   outline: none !important;
