@@ -15,7 +15,7 @@ export default function Navbar() {
         { name: 'Home', href: '/dashboard' },
         { name: 'Empresas', href: '/empresas'},
         { name: 'Sistemas', href: '/sistemas' },
-        { name: 'Módulos', href: '/clientes' },
+        { name: 'Módulos', href: '/modulos' },
         { name: 'Opciones', href: '/opciones' },
         { name: "Usuarios", href: '/usuarios' },
         { name: 'Configuraciones', href: '/configuracion' },
@@ -51,7 +51,7 @@ export default function Navbar() {
                             height={50}
                             className="h-15 w-auto"
                             priority
-                        />
+                        />  
                     </div>
                     <nav className="hidden md:flex space-x-8 px-20">
                         {menuItems.map((item) => {
