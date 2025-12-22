@@ -54,7 +54,6 @@ export default function ModuloList() {
       // Cargar empresas
       const empresasData = await getEmpresas();
       setEmpresas(empresasData.data || []);
-      
       // Cargar todas las relaciones empresa-sistema
       const relacionesResponse = await getEmpresaSistemas(1, 1000);
       setRelacionesEmpresaSistema(relacionesResponse.data || []);
@@ -73,6 +72,7 @@ const handleEmpresaChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
   if (empresaId) {
     try {
       // Obtener todos los sistemas
+
       const sistemasData = await getSistemas();
       const todosLosSistemas = sistemasData.data || [];
       // Filtrar sistemas basados en las relaciones
@@ -144,6 +144,25 @@ const handleEmpresaChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
       }
     }
   };
+    
+ const cargarOpcionesPorSistema = async (idSistema: string) => {
+  try {
+    setCargandoOpciones(true);
+    const opcionesResponse = await getOpciones(1, 1000, searchTerm || undefined);
+    setOpciones(opcionesResponse.data || []); 
+  } catch (error) {
+    console.error("Error cargando opciones del sistema:", error);
+    toast({
+      title: "Error",
+      description: "No se pudieron cargar las opciones del sistema",
+      variant: "destructive",
+    });
+  } finally {
+    setCargandoOpciones(false);
+  }
+};
+
+
     const handleAddModule = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -176,11 +195,13 @@ const handleEmpresaChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
     router.push(`/opciones/editar/${id}`);
   };
   useEffect(() => {
-    const delay = setTimeout(() => {
-      cargarOpciones();
-    }, 400);
-    return () => clearTimeout(delay);
-  }, [searchTerm, page]);
+    if (!selectedSistema){
+      setOpciones([]);
+      return;
+    }
+    cargarOpcionesPorSistema(selectedSistema);
+  }, [selectedSistema]);
+
   const opcionesProcesadas = (() => {
     let data = [...opciones];
 
@@ -350,14 +371,24 @@ const handleEmpresaChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
               <select
                 className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-black"
                 value={selectedSistema}
-                onChange={(e) =>
-                  setSelectedSistema(e.target.value)
-                }
-                disabled={!selectedEmpresa}
+                onChange={(e) => {
+                  setSelectedSistema(e.target.value);
+                  setSistemaSeleccionado(!!e.target.value);
+                }}
+                disabled={!selectedEmpresa || sistemas.length === 0}
               >
-                <option value=""> {selectedEmpresa ? "Selecciona un sistema" : "Primero selecciona una empresa"}</option>
+                <option value="">
+                  {!selectedEmpresa 
+                    ? "Primero selecciona una empresa" 
+                    : sistemas.length === 0 
+                      ? "No hay sistemas disponibles" 
+                      : "Selecciona un sistema"}
+                </option>
                 {sistemas.map((sistema) => (
-                  <option key={sistema.idSistema} value={sistema.idSistema}>
+                  <option 
+                    key={sistema.idSistema} 
+                    value={sistema.idSistema.toString()}
+                  >
                     {sistema.nombre}
                   </option>
                 ))}
@@ -523,10 +554,11 @@ const handleEmpresaChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
         </div>
          {/* VER MÁS */}
         {!mostrarTodas && opcionesProcesadas.length > LIMITE_INICIAL && (
-          <div className="flex justify-center pt-4 text-blue-600">
+          <div className="flex justify-center pt-4 text-blue-900">
             <Button
               variant="outline"
               onClick={() => setMostrarTodas(true)}
+              className="px-4 py-2"
             >
               Ver más
             </Button>
