@@ -48,6 +48,7 @@ export default function FormFieldWrapper({
               </FormDescription>
             </div>
           )}
+          <FormMessage className="text-red-500 text-xs font-medium mt-0" />
         </FormItem>
       )}
     />

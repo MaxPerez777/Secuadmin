@@ -144,14 +144,13 @@ export async function getUsuariosEmpresaByPersonaId(
     includeInactive: boolean = false
 ): Promise<Usuario[]> {
     try {
-        // Use the correct endpoint for company users
+        // Use correct endpoint for company users
         const response = await fetch(`/api/proxy?service=auth&path=usuario-empresa&page=1&limit=1000`, {
             credentials: 'include',
         });
 
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `Error al obtener usuarios: ${response.status}`);
+            throw new Error(`Error al obtener usuarios empresa: ${response.status}`);
         }
 
         const responseData = await response.json();
@@ -239,5 +238,202 @@ export async function loginUser(credentials: LoginCredentials): Promise<LoginRes
     } catch (error) {
       console.error('Login error:', error);
       throw error;
+    }
+}
+
+// Funciones para manejo de imágenes de usuarios
+type UploadImageResponse = {
+    ruta: string;
+    nombre: string;
+    tamanio: number;
+    tipo: string;
+    idImagen: number;
+    fechaCreacion: string;
+    fechaActualizacion: string;
+};
+
+export const uploadImage = async (file: File): Promise<UploadImageResponse> => {
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        console.log('Enviando imagen de usuario al servidor...');
+
+        const res = await fetch(`/api/proxy?service=archivos&path=imagenes/upload`, {
+            method: 'POST',
+            body: formData,
+            credentials: 'include',
+            headers: {
+                'Accept': 'application/json',
+            },
+        });
+        
+        console.log('Respuesta del servidor:', res);
+        
+        if (!res.ok) {
+            const errorText = await res.text();
+            console.error('Error en la respuesta:', errorText);
+            throw new Error(`Error ${res.status}: ${errorText || 'Error al subir la imagen'}`);
+        }
+
+        let result;
+        try {
+            result = await res.json();
+            console.log('Respuesta del servidor (JSON):', result);
+        } catch (jsonError) {
+            console.error('Error al parsear la respuesta JSON:', jsonError);
+            throw new Error('La respuesta del servidor no es un JSON válido');
+        }
+
+        if (!result || typeof result !== 'object') {
+            console.error('Estructura de respuesta inesperada:', result);
+            throw new Error('La respuesta del servidor no tiene el formato esperado');
+        }
+
+        if (result.error) {
+            throw new Error(result.message || 'Error al subir la imagen');
+        }
+
+        const responseData = result.data || result;
+        console.log('Datos de la imagen subida:', responseData);
+
+        let rutaImagen = null;
+        let idImagen = 0;
+
+        if (responseData.ruta) {
+            rutaImagen = responseData.ruta;
+        } else if (responseData.url) {
+            rutaImagen = responseData.url;
+        } else if (responseData.path) {
+            rutaImagen = responseData.path;
+        } else if (responseData.data?.ruta) {
+            rutaImagen = responseData.data.ruta;
+        } else if (responseData.data?.url) {
+            rutaImagen = responseData.data.url;
+        } else if (responseData.data?.path) {
+            rutaImagen = responseData.data.path;
+        }
+
+        if (responseData.idImagen) {
+            idImagen = responseData.idImagen;
+        } else if (responseData.id) {
+            idImagen = responseData.id;
+        } else if (responseData.data?.idImagen) {
+            idImagen = responseData.data.idImagen;
+        } else if (responseData.data?.id) {
+            idImagen = responseData.data.id;
+        }
+
+        if (!rutaImagen) {
+            console.error('No se pudo encontrar la ruta de la imagen en la respuesta:', responseData);
+            throw new Error('La respuesta no contiene la ruta de la imagen');
+        }
+
+        return {
+            ruta: rutaImagen,
+            nombre: file.name,
+            tamanio: file.size,
+            tipo: file.type,
+            idImagen: idImagen,
+            fechaCreacion: responseData.fechaCreacion || new Date().toISOString(),
+            fechaActualizacion: responseData.fechaActualizacion || new Date().toISOString()
+        };
+
+    } catch (error) {
+        console.error('Error en uploadImage:', error);
+        throw error instanceof Error ? error : new Error('Error desconocido al subir la imagen');
+    }
+};
+
+export async function updateImage(id: number, file: File): Promise<UploadImageResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+        const res = await fetch(`/api/proxy?service=archivos&path=imagenes/${id}`, {
+            method: "PATCH",
+            body: formData,
+            credentials: 'include',
+        });
+
+        const result = await res.json();
+        console.log("Respuesta del backend al actualizar imagen de usuario:", result);
+
+        if (!res.ok || !result?.data?.ruta) {
+            throw new Error("La respuesta no contiene la ruta de la imagen");
+        }
+
+        return result.data;
+    } catch (error) {
+        console.error("Error en updateImage:", error);
+        throw error;
+    }
+}
+
+export async function deleteImage(id: number): Promise<void> {
+    const response = await fetch(`/api/proxy?service=archivos&path=imagenes/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+    });
+
+    if (!response.ok) {
+        if (response.status === 404) {
+            throw new Error('Imagen no encontrada');
+        } else {
+            const text = await response.text();
+            throw new Error(`Error al eliminar la imagen: ${text}`);
+        }
+    }
+
+    console.log(`Imagen con ID ${id} eliminada exitosamente.`);
+}
+
+export async function searchImage(urlImage: string): Promise<UploadImageResponse | null> {
+    try {
+        console.log(`Buscando imagen con URL: ${urlImage}`);
+        
+        let currentPage = 1;
+        let totalPages = 1;
+        const limit = 100;
+
+        do {
+            const url = `/api/proxy?service=archivos&path=imagenes&page=${currentPage}&limit=${limit}`;
+            
+            const response = await fetch(url, {
+                method: 'GET',
+                credentials: 'include',
+            });
+
+            if (!response.ok) {
+                console.error(`Error al buscar imágenes en la página ${currentPage}:`, response.status);
+                return null;
+            }
+
+            const data = await response.json();
+
+            if (currentPage === 1 && data.meta?.pages) {
+                totalPages = data.meta.pages;
+            }
+
+            if (data.data && Array.isArray(data.data)) {
+                const imagen = data.data.find((img: any) => {
+                    if (!img.ruta) return false;
+                    const urlNormalizada = urlImage.replace(/^https?:\/\//, '').replace(/^localhost/, '');
+                    const rutaNormalizada = img.ruta.replace(/^https?:\/\//, '').replace(/^localhost/, '');
+                    return rutaNormalizada.includes(urlNormalizada) || urlNormalizada.includes(rutaNormalizada);
+                });
+
+                if (imagen) {
+                    return imagen;
+                }
+            }
+
+            currentPage++;
+        } while (currentPage <= totalPages);
+
+        return null;
+    } catch (error) {
+        console.error('Error en searchImage:', error);
+        throw error;
     }
 }

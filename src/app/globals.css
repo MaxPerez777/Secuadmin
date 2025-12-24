@@ -244,6 +244,8 @@ input[type="file"],
 input[type="checkbox"],
 input[type="button"],
 switch,
+search,
+Checkbox,
 textarea,
 select {
   border: 1px solid #a6abad !important;
@@ -261,7 +263,9 @@ input[type="date"]:hover,
 input[type="file"]:hover,
 input[type="checkbox"]:hover,
 input[type="button"]:hover,
+search:hover,
 switch:hover,
+Checkbox:hover,
 textarea:hover,
 select:hover {
   border-color: #F97316 !important;

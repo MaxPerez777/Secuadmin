@@ -16,7 +16,7 @@ export default function Navbar() {
         { name: 'Home', href: '/dashboard' },
         { name: 'Empresas', href: '/empresas'},
         { name: 'Sistemas', href: '/sistemas' },
-        { name: 'Módulos', href: '/clientes' },
+        { name: 'Módulos', href: '/modulos' },
         { name: 'Opciones', href: '/opciones' },
         { name: "Usuarios", href: '/usuarios' },
         { name: 'Configuraciones', href: '/configuracion' },

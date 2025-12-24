@@ -18,6 +18,8 @@ interface EntityFormProps<T extends FieldValues> {
   isSubmitting?: boolean;
   submitButtonDisabled?: boolean;
   submitTooltip?: string;
+  asigned?: boolean;
+  asignedButtonText?: string;
 }
 
 /**
@@ -32,8 +34,10 @@ export default function EntityForm<T extends FieldValues>({
   isEditing,
   children,
   onCancel,
+  asigned,
   submitButtonText,
   cancelButtonText = "Cancelar",
+  asignedButtonText = "Asignar",
   isSubmitting = false,
   submitButtonDisabled = false,
   submitTooltip,
@@ -71,7 +75,7 @@ export default function EntityForm<T extends FieldValues>({
                   </svg>
                 </span>
               ) : (
-                submitButtonText || (isEditing ? "Actualizar" : "Crear")
+                submitButtonText || (asigned ? asignedButtonText : (isEditing ? "Actualizar" : "Crear"))
               )}
             </Button>
             {onCancel && (

@@ -5,6 +5,7 @@ export interface Usuario {
     passwordHash: string;
     estaActivo: boolean;
     esSuperAdmin: boolean;
+    avatar?: string;
     createdAt: string;
     updatedAt: string;
 }
