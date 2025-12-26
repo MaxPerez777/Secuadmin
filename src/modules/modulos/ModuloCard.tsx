@@ -1,100 +1,78 @@
-import { Modulo } from '@/types/modulos';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { 
-  Star, 
-  Clock, 
+import {
   MoreVertical,
-  ExternalLink,
+  Pencil,
+  Trash2,
+  Box,
   Home,
-  Settings,
   Users,
-  FileText,
-} from 'lucide-react';
-import { useRouter } from 'next/router';
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  'home': Home,
-  'settings': Settings,
-  'users': Users,
-  'file-text': FileText,
+  Settings,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Modulo } from "@/types/modulos";
+
+const icons = {
+  box: Box,
+  home: Home,
+  users: Users,
+  settings: Settings,
 };
 
-interface ModuloCardProps {
+interface Props {
   modulo: Modulo;
-  onFavoriteToggle?: (id: number) => void;
-  isFavorite?: boolean;
-  isRecent?: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
 }
 
-export function ModuloCard({ 
-  modulo, 
-  onFavoriteToggle, 
-  isFavorite = false,
-  isRecent = false
-}: ModuloCardProps) {
-  const router = useRouter();
-
-  const handleCardClick = () => {
-    // Navegar al detalle del módulo o abrir opciones
-    router.push(`/modulos/${modulo.modulos_id}`);
-  };
-
-  const handleFavoriteClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onFavoriteToggle?.(modulo.modulos_id);
-  };
-
-  const Icono = iconMap[modulo.icono] || Home;
+export function ModuloCard({ modulo, onEdit, onDelete }: Props) {
+  const Icon = icons[modulo.icono as keyof typeof icons] || Box;
 
   return (
-    <div 
-      className="relative bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow duration-200 cursor-pointer group"
-      onClick={handleCardClick}
+    <div
+      className="relative border rounded-xl p-3 bg-white hover:shadow-md transition flex flex-col"
+      style={{ width: 200, height: 200 }}
     >
-      {/* Encabezado con icono y acciones */}
-      <div className="p-4">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <Icono className="h-6 w-6 text-blue-600" />
-            </div>
-            <div>
-              <h3 className="font-medium text-gray-900 group-hover:text-blue-600">
-                {modulo.nombre}
-              </h3>
-              <p className="text-sm text-gray-500 mt-1 line-clamp-2">
-                {modulo.descripcion}
-              </p>
-            </div>
-          </div>
-          
-          <div className="flex items-center space-x-1">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="h-8 w-8"
-              onClick={handleFavoriteClick}
-            >
-              <Star 
-                className={`h-4 w-4 ${isFavorite ? 'fill-yellow-400 text-yellow-400' : 'text-gray-400'}`} 
-              />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <MoreVertical className="h-4 w-4 text-gray-400" />
-            </Button>
-          </div>
-        </div>
+      <span
+        className={`absolute top-2 left-2 text-xs px-2 py-1 rounded-full ${
+          modulo.es_activo
+            ? "bg-blue-100 text-blue-700"
+            : "bg-gray-200 text-gray-600"
+        }`}
+      >
+        {modulo.es_activo ? "Activo" : "Inactivo"}
+      </span>
 
-        {/* Badges de estado */}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {isRecent && (
-            <Badge variant="outline" className="flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              <span>Reciente</span>
-            </Badge>
-          )}
-        </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className="absolute top-2 right-2 text-gray-400">
+            <MoreVertical className="h-4 w-4" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={onEdit}>
+            <Pencil className="mr-2 h-4 w-4" /> Editar
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={onDelete}
+            className="text-red-600 focus:text-red-600"
+          >
+            <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <div className="flex justify-center mt-6 mb-2">
+        <Icon className="h-10 w-10 text-gray-500" />
       </div>
+
+      <h4 className="text-center font-semibold text-sm text-black">{modulo.nombre}</h4>
+      <p className="text-center text-xs text-gray-500 line-clamp-2">
+        {modulo.descripcion || "Sin descripción"}
+      </p>
     </div>
   );
 }
