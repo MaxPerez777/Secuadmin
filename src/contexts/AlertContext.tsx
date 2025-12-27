@@ -17,6 +17,10 @@ interface AlertContextType {
   alerts: AlertMessage[];
   showAlert: (type: AlertType, title: string, message: string) => void;
   dismissAlert: (id: string) => void;
+  showSuccess: (message: string) => void;
+  showError: (message: string) => void;
+  showWarning: (message: string) => void;
+  showInfo: (message: string) => void;
 }
 
 const AlertContext = createContext<AlertContextType | undefined>(undefined);
@@ -27,11 +31,23 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   const showAlert = (type: AlertType, title: string, message: string) => {
     const id = Math.random().toString(36).substring(2, 9);
     setAlerts((prev) => [...prev, { id, type, title, message }]);
-    
-    // Auto-dismiss after 5 seconds
-    setTimeout(() => {
-      dismissAlert(id);
-    }, 5000);
+  };
+
+  // Funciones de conveniencia
+  const showSuccess = (message: string) => {
+    showAlert('success', 'Éxito', message);
+  };
+
+  const showError = (message: string) => {
+    showAlert('error', 'Error', message);
+  };
+
+  const showWarning = (message: string) => {
+    showAlert('warning', 'Advertencia', message);
+  };
+
+  const showInfo = (message: string) => {
+    showAlert('info', 'Información', message);
   };
 
   const dismissAlert = (id: string) => {
@@ -63,69 +79,8 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AlertContext.Provider value={{ alerts, showAlert, dismissAlert }}>
+    <AlertContext.Provider value={{ alerts, showAlert, dismissAlert, showSuccess, showError, showWarning, showInfo }}>
       {children}
-      <div className="fixed top-4 right-4 z-60 flex flex-col gap-3 max-w-md w-full">
-        {alerts.map((alert) => {
-          // Determinar el icono según el tipo de alerta
-          let Icon = CheckCircle2;
-          let iconColor = "text-green-500";
-          let bgColor = "bg-white";
-          let borderColor = "border-green-500";
-          // Definir el tipo para el estilo de alerta
-          let alertStyle: { animation?: string; boxShadow?: string } = {};
-          
-          if (alert.type === 'error') {
-            Icon = AlertCircle;
-            iconColor = "text-red-500";
-            borderColor = "border-red-500";
-          } else if (alert.type === 'critical-error') {
-            Icon = AlertCircle;
-            iconColor = "text-white";
-            borderColor = "border-red-700";
-            bgColor = "bg-red-600";
-            alertStyle = {
-              animation: 'slideIn 0.3s ease-out, pulse 2s infinite',
-              boxShadow: '0 4px 15px rgba(220, 38, 38, 0.3)'
-            };
-          } else if (alert.type === 'warning') {
-            Icon = AlertTriangle;
-            iconColor = "text-amber-500";
-            borderColor = "border-amber-500";
-          } else if (alert.type === 'info') {
-            Icon = Info;
-            iconColor = "text-blue-500";
-            borderColor = "border-blue-500";
-          }
-          
-          return (
-            <div 
-              key={alert.id}
-              className={`rounded-lg shadow-lg border-l-4 ${borderColor} ${bgColor} p-4 min-w-[350px] transition-all`}
-              style={{
-                animation: alertStyle.animation ?? 'slideIn 0.3s ease-out',
-                boxShadow: alertStyle.boxShadow ?? '0 4px 12px rgba(0, 0, 0, 0.1)'
-              }}
-            >
-              <div className="flex items-start">
-                <div className={`mr-3 ${iconColor}`}>
-                  <Icon className="h-6 w-6" />
-                </div>
-                <div className="flex-1">
-                  <h4 className={`font-semibold ${alert.type === 'critical-error' ? 'text-white' : 'text-gray-800'} mb-1`}>{alert.title}</h4>
-                  <p className={`${alert.type === 'critical-error' ? 'text-white text-opacity-90' : 'text-gray-600'} text-sm`}>{alert.message}</p>
-                </div>
-                <button 
-                  onClick={() => dismissAlert(alert.id)}
-                  className={`ml-4 p-1 rounded-full ${alert.type === 'critical-error' ? 'hover:bg-red-700 text-white text-opacity-80 hover:text-white' : 'hover:bg-gray-100 text-gray-400 hover:text-gray-600'}`}
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
     </AlertContext.Provider>
   );
 }

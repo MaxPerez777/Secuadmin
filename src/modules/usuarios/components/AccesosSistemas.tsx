@@ -1,18 +1,22 @@
-"use client"
+"use client";
 
 import { Persona } from "@/types/persona";
 import { Usuario } from "@/types/usuarios";
 import { Sistema } from "@/types/sistemas";
 import { Empresa } from "@/types/empresas";
 import { EmpresaSistema } from "@/types/empresaSistema";
+import { usuarioSistema } from "@/types/usuarioSistema";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Shield, Settings, Plus, Key, Building2, CheckCircle, XCircle } from "lucide-react";
+import { Shield, Settings, Plus, Key, Building2, CheckCircle, XCircle, Trash2 } from "lucide-react";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { getSistemas } from "@/services/apiSistema";
 import { getEmpresas } from "@/services/apiEmpresa";
 import { getEmpresaSistemas } from "@/services/apiEmpresaSistema";
+import { getUsuarioSistemas, createUsuarioSistema, deleteUsuarioSistema } from "@/services/apiUsuarioSistema";
+import { useAlert } from "@/contexts/AlertContext";
+import UsuarioSistemaForm from "./UsuarioSistemaForm";
 
 interface AccesosSistemasProps {
     persona?: Persona | null;
@@ -23,10 +27,13 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
     const [sistemas, setSistemas] = useState<Sistema[]>([]);
     const [empresas, setEmpresas] = useState<Empresa[]>([]);
     const [empresaSistemas, setEmpresaSistemas] = useState<EmpresaSistema[]>([]);
+    const [usuarioSistemas, setUsuarioSistemas] = useState<usuarioSistema[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [refreshTrigger, setRefreshTrigger] = useState(0);
+    const [showAssignForm, setShowAssignForm] = useState(false);
 
     const isRefreshing = useRef(false);
+    const { showSuccess, showError } = useAlert();
 
     const refreshList = useCallback(() => {
         if (isRefreshing.current) return;
@@ -49,6 +56,14 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
                 setSistemas(sistemasData.data || []);
                 setEmpresas(empresasData.data || []);
                 setEmpresaSistemas(empresaSistemasData.data || []);
+                
+                // Cargar sistemas asignados al usuario
+                if (usuario) {
+                    const usuarioSistemasData = await getUsuarioSistemas();
+                    // Filtrar solo los sistemas asignados a este usuario
+                    const sistemasDelUsuario = usuarioSistemasData.data?.filter(us => us.idUsuario === usuario.idUsuario) || [];
+                    setUsuarioSistemas(sistemasDelUsuario);
+                }
             } catch (error) {
                 console.error("Error al cargar datos:", error);
             } finally {
@@ -56,7 +71,7 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
             }
         };
         fetchData();
-    }, [refreshTrigger]);
+    }, [refreshTrigger, usuario?.idUsuario]);
 
     const getEmpresaSistema = (idSistema: number): string => {
         if (!empresaSistemas?.length) return 'Cargando...';
@@ -74,8 +89,31 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
         return empresa?.razonSocial || 'Empresa no encontrada';
     };
 
-    // Simular sistemas asignados al usuario
-    const [sistemasAsignados] = useState<number[]>([1, 2]);
+    // Obtener IDs de sistemas asignados al usuario
+    const sistemasAsignados = usuarioSistemas.map(us => us.idSistema);
+
+    const handleAsignarSistema = () => {
+        if (!usuario) return;
+        setShowAssignForm(true);
+    };
+
+    const handleSistemaAsignado = () => {
+        setShowAssignForm(false);
+        refreshList();
+    };
+
+    const handleEliminarSistema = async (idSistema: number) => {
+        if (!usuario) return;
+        
+        try {
+            await deleteUsuarioSistema(usuario.idUsuario, idSistema);
+            showSuccess('Sistema eliminado correctamente');
+            refreshList();
+        } catch (error: any) {
+            console.error('Error eliminando sistema:', error);
+            showError(error.message || 'Error al eliminar sistema');
+        }
+    };
 
     if (!usuario) {
         return (
@@ -110,7 +148,10 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
                     <h3 className="text-xl font-bold text-[#313A71]">Accesos a Sistemas</h3>
                     <p className="text-sm text-gray-600">Gestión de accesos a sistemas para {persona?.nombre} {persona?.apellidoPaterno}</p>
                 </div>
-                <Button className="bg-blue-dark hover:bg-navy flex items-center gap-2">
+                <Button 
+                    onClick={handleAsignarSistema}
+                    className="bg-blue-dark hover:bg-navy flex items-center gap-2"
+                >
                     <Plus className="h-4 w-4" />
                     Asignar Sistema
                 </Button>
@@ -156,73 +197,84 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
             </div>
 
             {/* Lista de sistemas en carrusel */}
-            <div className="relative mt-3">
-                <div className="overflow-x-auto p-2">
-                    <div className="flex gap-4 min-w-max">
-                        {sistemasActivos.map((sistema) => {
-                            const tieneAcceso = sistemasAsignados.includes(sistema.idSistema);
-                            const nombreEmpresa = getEmpresaSistema(sistema.idSistema);
-                            
-                            return (
-                                <Card key={sistema.idSistema} className={`overflow-hidden hover:shadow-lg transition w-80 shrink-0 flex flex-col ${tieneAcceso ? 'ring-2 ring-blue-500' : 'opacity-75'}`}>
-                                    <div className="relative h-48 bg-gray-100 shrink-0">
-                                        <img
-                                            src={sistema.imgSistema || 'https://cdn-icons-png.flaticon.com/128/4888/4888401.png'}
-                                            alt={sistema.nombre}
-                                            className="w-full h-full object-cover"
-                                        />
-                                        {tieneAcceso && (
+            {sistemasAsignados.length > 0 ? (
+                <div className="relative mt-3">
+                    <div className="overflow-x-auto p-2">
+                        <div className="flex gap-4 min-w-max">
+                            {sistemasActivos.map((sistema) => {
+                                const tieneAcceso = sistemasAsignados.includes(sistema.idSistema);
+                                const nombreEmpresa = getEmpresaSistema(sistema.idSistema);
+                                
+                                // Solo mostrar si el usuario tiene acceso a este sistema
+                                if (!tieneAcceso) return null;
+                                
+                                return (
+                                    <Card key={sistema.idSistema} className="overflow-hidden hover:shadow-lg transition w-80 shrink-0 flex flex-col ring-2 ring-blue-500">
+                                        <div className="relative h-48 bg-gray-100 shrink-0">
+                                            <img
+                                                src={sistema.imgSistema || 'https://cdn-icons-png.flaticon.com/128/4888/4888401.png'}
+                                                alt={sistema.nombre}
+                                                className="w-full h-full object-cover"
+                                            />
                                             <div className="absolute top-2 right-2">
                                                 <Badge className="bg-green-500 text-white">
                                                     <CheckCircle className="h-3 w-3 mr-1" />
                                                     Asignado
                                                 </Badge>
                                             </div>
-                                        )}
-                                    </div>
-                                    <CardContent className="p-4 space-y-1 flex-1 flex flex-col">
-                                        <h3 className="text-lg font-semibold text-[#313A71] text-center">
-                                            {sistema.nombre}
-                                        </h3>
-                                        <div className="flex items-center text-sm text-orange">
-                                            <Building2 className="h-4 w-4 mr-2 text-orange-500" />
-                                            {nombreEmpresa}
                                         </div>
-                                        <p className="text-sm text-gray-600 line-clamp-2 text-left flex-1">
-                                            {sistema.descripcion || 'Sin descripción'}
-                                        </p>
-                                        <div className="flex justify-between items-center pt-2 border-t text-xs">
-                                            <span className="text-gray-500">v{sistema.version || '1.0.0'}</span>
-                                            <span className={`px-2 py-1 rounded-full ${sistema.esActivo ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                                                {sistema.esActivo ? 'Activo' : 'Inactivo'}
-                                            </span>
-                                        </div>
-                                        <div className="flex gap-2 pt-2 mt-auto">
-                                            {tieneAcceso ? (
-                                                <>
-                                                    <Button variant="outline" size="sm" className="flex-1">
-                                                        <Key className="h-4 w-4 mr-1" />
-                                                        Permisos
-                                                    </Button>
-                                                    <Button variant="destructive" size="sm" className="flex-1">
-                                                        <XCircle className="h-4 w-4 mr-1" />
-                                                        Revocar
-                                                    </Button>
-                                                </>
-                                            ) : (
-                                                <Button className="bg-blue-dark hover:bg-navy w-full">
-                                                    <Plus className="h-4 w-4 mr-1" />
-                                                    Asignar
+                                        <CardContent className="p-4">
+                                            <div className="flex justify-between items-start mb-3">
+                                                <div>
+                                                    <h4 className="font-semibold text-gray-800">{sistema.nombre}</h4>
+                                                    <p className="text-sm text-gray-600">{nombreEmpresa}</p>
+                                                </div>
+                                            </div>
+                                            <p className="text-sm text-gray-600 line-clamp-2 text-left flex-1">
+                                                {sistema.descripcion || 'Sin descripción'}
+                                            </p>
+                                            <div className="flex justify-between items-center pt-2 border-t text-xs">
+                                                <span className="text-gray-500">v{sistema.version || '1.0.0'}</span>
+                                                <span className={`px-2 py-1 rounded-full ${sistema.esActivo ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                                                    {sistema.esActivo ? 'Activo' : 'Inactivo'}
+                                                </span>
+                                            </div>
+                                            <div className="flex gap-2 pt-2 mt-auto">
+                                                <Button variant="outline" size="sm" className="flex-1 text-gray-700">
+                                                    <Key className="h-4 w-4 mr-1" />
+                                                    Permisos
                                                 </Button>
-                                            )}
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            );
-                        })}
+                                                <Button
+                                                    variant="destructive"
+                                                    onClick={() => handleEliminarSistema(sistema.idSistema)}
+                                                    size="sm"
+                                                    className="flex-1 text-gray-700 hover:text-gray-900 cursor-pointer">
+                                                    <XCircle className="h-4 w-4 mr-1" />
+                                                    Revocar
+                                                </Button>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                );
+                            })}
+                        </div>
                     </div>
                 </div>
-            </div>
+            ) : null}
+
+            {/* Mensaje si no hay sistemas asignados */}
+            {sistemasAsignados.length === 0 && (
+                <div className="text-center py-12 flex flex-col items-center space-y-3 bg-white rounded-lg p-8 mt-3">
+                    <Shield className="w-24 h-24 text-gray-400" />
+                    <p className="text-gray-500">Este usuario aún no tiene sistemas asignados.</p>
+                    <Button 
+                        onClick={() => setShowAssignForm(true)}
+                        className="bg-[#313A71] hover:bg-[#10174B] text-white"
+                    >
+                        Asignar Primer Sistema
+                    </Button>
+                </div>
+            )}
 
             {/* Mensaje si no hay sistemas */}
             {sistemasActivos.length === 0 && (
@@ -230,6 +282,16 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
                     <Shield className="w-24 h-24 text-gray-400" />
                     <p className="text-gray-500">No hay sistemas activos disponibles.</p>
                 </div>
+            )}
+
+            {/* Modal para asignar sistema */}
+            {showAssignForm && usuario && (
+                <UsuarioSistemaForm
+                    idUsuario={usuario.idUsuario}
+                    usuario={usuario}
+                    onSistemaAsignado={handleSistemaAsignado}
+                    onCancel={() => setShowAssignForm(false)}
+                />
             )}
         </div>
     );
