@@ -175,6 +175,79 @@ const handleCreate = async (data: any) => {
   }
 };
 
+{/*  const handleCreate = async (data: any) => {
+  try {
+    // 1. Primero creamos el módulo
+    const nuevoModulo = await createModulo(data);
+    
+    // 2. Luego creamos la relación con el sistema
+    if (sistema) {
+      await fetch('/api/proxy?service=config&path=modulos-sistemas', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          idModulo: nuevoModulo.modulos_id,
+          idSistema: Number(sistema),
+          estado: 'ACTIVO'
+        }),
+        credentials: 'include',
+      });
+    }
+    
+    toast({ title: "Módulo creado correctamente" });
+    setOpenManager(false);
+    
+    // Recargar todos los módulos después de crear uno nuevo
+    const res = await getModulos(1, 1000);
+    setTodosLosModulos(res.data || []);
+  } catch (error) {
+    console.error('Error al crear módulo:', error);
+    toast({ 
+      title: "Error al crear módulo",
+      variant: "destructive"
+    });
+    throw error;
+  }
+};*/}
+{/*  const handleCreate = async (data: any) => {
+    try {
+      // 1. Primero creamos el módulo
+      const nuevoModulo = await createModulo(data);
+      
+      // 2. Luego creamos la relación con el sistema
+      if (sistema) {
+        await fetch('/api/proxy?service=config&path=modulos-sistemas', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            idModulo: nuevoModulo.modulos_id,
+            idSistema: Number(sistema),
+            estado: 'ACTIVO'
+          }),
+          credentials: 'include',
+        });
+      }
+      
+      toast({ title: "Módulo creado correctamente" });
+      setOpenManager(false);
+      
+      // Recargar todos los módulos después de crear uno nuevo
+      const res = await getModulos(1, 1000);
+      setTodosLosModulos(res.data || []);
+    } catch (error) {
+      console.error('Error al crear módulo:', error);
+      toast({ 
+        title: "Error al crear módulo",
+        variant: "destructive"
+      });
+      throw error; // Re-lanzar el error para manejarlo en el componente padre si es necesario
+    }
+  };*/}
+
   const handleDelete = async (id: number) => {
     if (!confirm("¿Eliminar módulo?")) return;
     await deleteModulo(id);
@@ -217,7 +290,7 @@ const handleCreate = async (data: any) => {
         <h2 className="text-2xl font-bold text-black">Gestión de Módulos</h2>
         <Button 
           onClick={() => setOpenManager(true)} 
-          className="bg-blue-900 hover:bg-[#10174B]"
+          className="bg-blue-900 hover:bg-blue-700"
           disabled={!sistema}
         >
           <Plus className="mr-2 h-4 w-4" /> Agregar Módulo
@@ -248,7 +321,7 @@ const handleCreate = async (data: any) => {
               onClick={() => setTab(t as any)}
               className={`px-4 py-2 rounded-md text-sm font-medium ${
                 tab === t
-                  ? "bg-[#10174B] text-white"
+                  ? "bg-blue-900 text-white"
                   : "bg-gray-100 text-gray-700"
               }`}
             >
