@@ -88,33 +88,16 @@ export function ModuloManager({ open, onClose, onSubmit, sistemaId }: ModuloMana
             />
             <label className="text-sm font-medium text-black">Activo</label>
           </div>
-        </div>
-    
-        {/*  <label className="text-sm font-medium text-black">Orden</label>
-          <div className="flex pt-4 ">    
-            <Input
-              className="h-10 w-20 rounded-md border border-black bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              placeholder="Orden"
-              value={form.orden}
-              onChange={(e) =>
-                setForm({ ...form, orden: Number(e.target.value) })}/>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Checkbox
-              checked={form.es_activo}
-              onCheckedChange={(v: boolean) =>
-                setForm({ ...form, es_activo: v })}/>
-            <label className="text-sm font-medium text-black">Activo</label>
-          </div> */}        
-          <div className="flex justify-center gap-4 pt-4">
-            <Button type="submit" className="bg-blue-900 text-white px-8">
+        </div>  
+          <div className="flex justify-center gap-4 pt-4 ">
+            <Button type="submit" className="bg-[#10174B] text-white px-8 text-lg w-[150px] h-[40px]">
               Guardar
             </Button>
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
-              className="text-red-500 border-red-500">
+              className="text-red-500 border-red-500 text-lg w-[150px] h-[40px]">
               Cancelar
             </Button>
           </div>
