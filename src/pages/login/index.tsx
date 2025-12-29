@@ -1,5 +1,7 @@
 import Formulario from './components/formulario';
 import Image from 'next/image';
+import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
+import PublicLayout from '@/layouts/PublicLayout';
 
 export default function Login() {
   return (
