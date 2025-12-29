@@ -3,20 +3,17 @@
 import { Persona } from "@/types/persona";
 import { Usuario } from "@/types/usuarios";
 import { Sistema } from "@/types/sistemas";
-import { Empresa } from "@/types/empresas";
-import { EmpresaSistema } from "@/types/empresaSistema";
 import { usuarioSistema } from "@/types/usuarioSistema";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Shield, Settings, Plus, Key, Building2, CheckCircle, XCircle, Trash2 } from "lucide-react";
-import { useEffect, useState, useCallback, useRef } from "react";
-import { getSistemas } from "@/services/apiSistema";
-import { getEmpresas } from "@/services/apiEmpresa";
-import { getEmpresaSistemas } from "@/services/apiEmpresaSistema";
-import { getUsuarioSistemas, createUsuarioSistema, deleteUsuarioSistema } from "@/services/apiUsuarioSistema";
-import { useAlert } from "@/contexts/AlertContext";
-import UsuarioSistemaForm from "./UsuarioSistemaForm";
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useAlert } from '@/contexts/AlertContext';
+import { getUsuarioSistemas, deleteUsuarioSistema } from '@/services/apiUsuarioSistema';
+import { getSistemas } from '@/services/apiSistema';
+import UsuarioSistemaForm from './UsuarioSistemaForm';
+import PermisosForm from './permisosUsuarios';
 
 interface AccesosSistemasProps {
     persona?: Persona | null;
@@ -25,12 +22,12 @@ interface AccesosSistemasProps {
 
 export default function AccesosSistemas({ persona, usuario }: AccesosSistemasProps) {
     const [sistemas, setSistemas] = useState<Sistema[]>([]);
-    const [empresas, setEmpresas] = useState<Empresa[]>([]);
-    const [empresaSistemas, setEmpresaSistemas] = useState<EmpresaSistema[]>([]);
     const [usuarioSistemas, setUsuarioSistemas] = useState<usuarioSistema[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [refreshTrigger, setRefreshTrigger] = useState(0);
     const [showAssignForm, setShowAssignForm] = useState(false);
+    const [showPermisosForm, setShowPermisosForm] = useState(false);
+    const [sistemaSeleccionado, setSistemaSeleccionado] = useState<Sistema | null>(null);
 
     const isRefreshing = useRef(false);
     const { showSuccess, showError } = useAlert();
@@ -48,14 +45,8 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
         const fetchData = async () => {
             try {
                 setIsLoading(true);
-                const [sistemasData, empresasData, empresaSistemasData] = await Promise.all([
-                    getSistemas(),
-                    getEmpresas(),
-                    getEmpresaSistemas(),
-                ]);
+                const sistemasData = await getSistemas();
                 setSistemas(sistemasData.data || []);
-                setEmpresas(empresasData.data || []);
-                setEmpresaSistemas(empresaSistemasData.data || []);
                 
                 // Cargar sistemas asignados al usuario
                 if (usuario) {
@@ -72,22 +63,6 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
         };
         fetchData();
     }, [refreshTrigger, usuario?.idUsuario]);
-
-    const getEmpresaSistema = (idSistema: number): string => {
-        if (!empresaSistemas?.length) return 'Cargando...';
-        if (!empresas?.length) return 'Cargando...';
-        if (!sistemas.some(s => s.idSistema === idSistema)) return 'Sistema no encontrado';
-
-        const relacion = empresaSistemas.find(rel => {
-            const esActivo = rel.esActivo !== false;
-            return rel.idSistema === idSistema && esActivo;
-        });
-
-        if (!relacion) return 'Sin empresa asignada';
-
-        const empresa = empresas.find(e => e.idEmpresa === relacion.idEmpresa);
-        return empresa?.razonSocial || 'Empresa no encontrada';
-    };
 
     // Obtener IDs de sistemas asignados al usuario
     const sistemasAsignados = usuarioSistemas.map(us => us.idSistema);
@@ -113,6 +88,17 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
             console.error('Error eliminando sistema:', error);
             showError(error.message || 'Error al eliminar sistema');
         }
+    };
+
+    const handleGestionarPermisos = (sistema: Sistema) => {
+        setSistemaSeleccionado(sistema);
+        setShowPermisosForm(true);
+    };
+
+    const handlePermisosActualizados = () => {
+        setShowPermisosForm(false);
+        setSistemaSeleccionado(null);
+        refreshList();
     };
 
     if (!usuario) {
@@ -203,7 +189,6 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
                         <div className="flex gap-4 min-w-max">
                             {sistemasActivos.map((sistema) => {
                                 const tieneAcceso = sistemasAsignados.includes(sistema.idSistema);
-                                const nombreEmpresa = getEmpresaSistema(sistema.idSistema);
                                 
                                 // Solo mostrar si el usuario tiene acceso a este sistema
                                 if (!tieneAcceso) return null;
@@ -227,7 +212,6 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
                                             <div className="flex justify-between items-start mb-3">
                                                 <div>
                                                     <h4 className="font-semibold text-gray-800">{sistema.nombre}</h4>
-                                                    <p className="text-sm text-gray-600">{nombreEmpresa}</p>
                                                 </div>
                                             </div>
                                             <p className="text-sm text-gray-600 line-clamp-2 text-left flex-1">
@@ -240,7 +224,12 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
                                                 </span>
                                             </div>
                                             <div className="flex gap-2 pt-2 mt-auto">
-                                                <Button variant="outline" size="sm" className="flex-1 text-gray-700">
+                                                <Button 
+                                                    variant="outline" 
+                                                    size="sm" 
+                                                    className="flex-1 text-gray-700"
+                                                    onClick={() => handleGestionarPermisos(sistema)}
+                                                >
                                                     <Key className="h-4 w-4 mr-1" />
                                                     Permisos
                                                 </Button>
@@ -291,6 +280,18 @@ export default function AccesosSistemas({ persona, usuario }: AccesosSistemasPro
                     usuario={usuario}
                     onSistemaAsignado={handleSistemaAsignado}
                     onCancel={() => setShowAssignForm(false)}
+                />
+            )}
+
+            {/* Modal para gestionar permisos */}
+            {showPermisosForm && usuario && sistemaSeleccionado && (
+                <PermisosForm
+                    idUsuario={usuario.idUsuario}
+                    idSistema={sistemaSeleccionado.idSistema}
+                    idModulo={1} // TODO: Obtener el módulo real del sistema
+                    usuario={usuario}
+                    onPermisosActualizados={handlePermisosActualizados}
+                    onCancel={() => setShowPermisosForm(false)}
                 />
             )}
         </div>
