@@ -14,6 +14,7 @@ export interface UserData {
   es_super_admin: boolean;
   idEmpresa?: number;
   id_empresa?: number; // Alias para compatibilidad con el backend
+  avatar?: string; // URL del avatar del usuario
   persona?: any; // Keep this for backward compatibility
   detalle_usuarios?: any[]; // Keep this for backward compatibility
   token?: string;

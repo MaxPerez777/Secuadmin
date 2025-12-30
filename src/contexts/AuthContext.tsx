@@ -3,15 +3,10 @@
 import { createContext, useContext, ReactNode, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoginResponse } from '@/types/LoginResponse';
+import { LoginCredentials } from '@/types/LoginCredentials';
 
 
 type User = LoginResponse['user'] | null;
-
-type LoginCredentials = {
-  username: string;
-  password: string;
-  captcha?: string;
-};
 
 type AuthContextType = {
   user: User;
@@ -68,7 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         token: token,
         // Use the stored id_empresa if it exists, otherwise use the one from the API
         idPersona: storedUserData?.idPersona || userData.idPersona,
-        id_empresa: storedUserData?.id_empresa || userData.id_empresa || storedUserData?.user?.id_empresa
+        id_empresa: storedUserData?.id_empresa || userData.id_empresa || storedUserData?.user?.id_empresa,
+        // Preserve avatar from stored user data
+        avatar: storedUserData?.avatar || userData.avatar
       };
 
       const userString = JSON.stringify(updatedUser);
@@ -133,12 +130,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user]);
 
-  const login = async ({ username, password }: LoginCredentials): Promise<void> => {
+  const login = async ({ correoElectronico, password, captcha }: LoginCredentials): Promise<void> => {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
 
-      const requestBody: any = { username, password };
+      const requestBody: any = { email: correoElectronico, password, captcha };
 
       const response = await fetch(`/api/proxy?service=auth&path=usuarios/login`, {
         method: 'POST',
@@ -156,6 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!response.ok) {
         const errorText = await response.text();
+        console.log('Error response:', response.status, errorText);
         let errorData;
         try {
           errorData = JSON.parse(errorText);
@@ -166,47 +164,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const data = await response.json();
+      console.log('Respuesta del backend:', data);
+      
+      // Verificar si la respuesta indica éxito
+      if (data.success === false) {
+        throw new Error(data.message || 'Error en las credenciales');
+      }
+      
       const token = data.token || data.access_token;
       const userData = data.user || data;
 
-      if (token) {
+      if (!token) {
+        console.error('Token no encontrado en la respuesta:', data);
+        throw new Error('No se recibió token de autenticación');
+      }
 
-        if (!userData) {
-          throw new Error('No user data in response');
-        }
-
-        // Ensure id_empresa is set from the API response
-        const userWithCompany = {
-          ...userData,
-          token: token,
-          // Use the company ID from the user data
-          id_empresa: userData.id_empresa
-        };
-
-        const userString = JSON.stringify(userWithCompany);
-        localStorage.setItem('user', userString);
-        localStorage.setItem('token', token);
-        setUser(userWithCompany);
-
-        // Validate the session after successful login
-        const isValid = await validateSession(userString);
-        if (!isValid) {
-          throw new Error('Error al validar la sesión después del inicio de sesión');
-        }
-      } else {
+      if (!userData) {
         throw new Error('No se recibieron datos de usuario en la respuesta');
+      }
+
+      // Ensure id_empresa is set from the API response
+      const userWithCompany = {
+        ...userData,
+        token: token,
+        // Use the company ID from the user data
+        id_empresa: userData.id_empresa
+      };
+
+      const userString = JSON.stringify(userWithCompany);
+      localStorage.setItem('user', userString);
+      localStorage.setItem('token', token);
+      setUser(userWithCompany);
+
+      // Validate the session after successful login
+      const isValid = await validateSession(userString);
+      if (!isValid) {
+        throw new Error('Error al validar la sesión después del inicio de sesión');
       }
     } catch (error) {
       setUser(null);
       // Si el error es un mensaje específico del servidor, lo mostramos tal cual
       if (error instanceof Error) {
-        const errorMessage = error.message.toLowerCase();
-        if (errorMessage.includes('usuario no encontrado')) {
-          throw new Error('Usuario no encontrado. Verifica tu nombre de usuario.');
-        } else if (errorMessage.includes('contraseña incorrecta')) {
-          throw new Error('Contraseña incorrecta. Por favor, verifica tus credenciales.');
+        const errorMessage = error.message;
+        
+        if (errorMessage.includes('Contraseña incorrecta')) {
+          // Mensaje genérico que cubre ambos casos por seguridad
+          throw new Error('Correo electrónico o contraseña incorrectos. Por favor, verifica tus credenciales.');
+        } else if (errorMessage.includes('Usuario no encontrado')) {
+          // Por si en el futuro el backend cambia el mensaje
+          throw new Error('Usuario no encontrado. Verifica tu correo electrónico.');
+        } else {
+          throw error;
         }
-        throw error;
       }
       // Para otros errores, lanzamos un mensaje genérico
       throw new Error('Error al iniciar sesión. Por favor, verifica tus credenciales e inténtalo de nuevo.');

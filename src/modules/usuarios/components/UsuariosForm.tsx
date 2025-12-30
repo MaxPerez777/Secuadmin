@@ -3,7 +3,7 @@ import { z } from "zod"
 import { useState, useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Persona } from "@/types/persona"
-import { createUsuario } from "@/services/apiUsuarios"
+import { createUsuario, uploadImage } from "@/services/apiUsuarios"
 import { useAlert } from "@/contexts/AlertContext"
 
 import EntityForm from "@/components/form/EntityForm"
@@ -95,6 +95,19 @@ export default function UsuariosForm({ persona, onSuccess, closeModal }: Usuario
         try {
             setLoading(true);
 
+            // Subir imagen si hay un archivo seleccionado
+            let avatarUrl = null;
+            if (file) {
+                try {
+                    const uploadedImage = await uploadImage(file);
+                    avatarUrl = uploadedImage.ruta;
+                    console.log('Avatar subido exitosamente:', avatarUrl);
+                } catch (uploadError) {
+                    console.error('Error al subir el avatar:', uploadError);
+                    showAlert('error', 'Error', 'No se pudo subir el avatar. El usuario se creará sin avatar.');
+                }
+            }
+
             // Transformar datos para el backend (snake_case)
             const usuarioData = {
                 id_persona: data.idPersona,
@@ -102,7 +115,7 @@ export default function UsuariosForm({ persona, onSuccess, closeModal }: Usuario
                 password_hash: data.passwordHash,
                 esta_activo: data.estaActivo,
                 es_super_admin: data.esSuperAdmin,
-                avatar: data.avatar || null,
+                avatar: avatarUrl,
             };
 
             // Crear usuario usando la API

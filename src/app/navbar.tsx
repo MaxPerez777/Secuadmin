@@ -10,11 +10,12 @@ export default function Navbar() {
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const router = useRouter();
-    const { logout } = useAuth();
+    const { logout, user } = useAuth();
     const pathname = usePathname();
+
     const menuItems = [
         { name: 'Home', href: '/dashboard' },
-        { name: 'Empresas', href: '/empresas'},
+        { name: 'Empresas', href: '/empresas' },
         { name: 'Sistemas', href: '/sistemas' },
         { name: 'Módulos', href: '/modulos' },
         { name: 'Opciones', href: '/opciones' },
@@ -46,7 +47,7 @@ export default function Navbar() {
     return (
         <header className="bg-white relative">
             <div className="flex items-center justify-between px-4 md:px-5 py-4 shadow-lg">
-                
+
                 <div className="flex items-center space-x-8">
                     <div className="px-2 md:px-5 flex justify-center">
                         <Image
@@ -68,16 +69,15 @@ export default function Navbar() {
                     <nav className={`${isMobileMenuOpen ? 'flex' : 'hidden'} md:flex flex-col md:flex-row absolute md:relative top-full left-0 w-full md:w-auto bg-white md:bg-transparent shadow-lg md:shadow-none z-50 space-y-2 md:space-y-0 md:space-x-8 px-4 md:px-20 py-4 md:py-0`}>
                         {menuItems.map((item) => {
                             const isActive = pathname === item.href;
-                        
+
                             return (
                                 <div key={item.href} className="relative h-hull flex items-center">
                                     <button
-                                    onClick={() => handleNavigation(item.href)}
-                                    className={`text-sm font-semibold transition-colors cursor-pointer ${
-                                    isActive 
-                                        ? 'text-[#FF5A2C]' 
-                                        : 'text-[#10174B] hover:text-[#FF5A2C]'
-                                    }`}
+                                        onClick={() => handleNavigation(item.href)}
+                                        className={`text-sm font-semibold transition-colors cursor-pointer ${isActive
+                                                ? 'text-[#FF5A2C]'
+                                                : 'text-[#10174B] hover:text-[#FF5A2C]'
+                                            }`}
                                     >
                                         {item.name}
                                     </button>
@@ -92,8 +92,31 @@ export default function Navbar() {
                 <div className="flex items-center space-x-4 relative">
                     <div className="relative">
                         <button className="flex items-center text-sm font-medium text-gray-700 hover:text-gray-900">
-                            <span>Admin</span>
-                            <User className="ml-2 h-6 w-6" />
+                            <div className="mr-3">
+                                <span>
+                                    {user?.username || 'No Usuario'
+                                    }
+                                </span>
+                            </div>
+
+                            <div>
+                                {user?.avatar ? (
+                                    <Image
+                                        src={user.avatar}
+                                        alt={`Avatar de ${user.username}`}
+                                        width={32}
+                                        height={32}
+                                        className="rounded-full object-cover w-8 h-8"
+                                        style={{ objectPosition: 'center' }}
+                                    />
+                                ) : (
+                                    <div className="w-8 h-8 bg-[#FF5A2C] rounded-full flex items-center justify-center">
+                                        <span className="text-white text-sm font-bold">
+                                            {user?.username?.charAt(0).toUpperCase() || 'U'}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
                         </button>
                     </div>
                     <button
@@ -113,22 +136,22 @@ export default function Navbar() {
                         <li
                             className=" px-4 py-3 text-sm text-gray-700 hover:bg-orange-light hover:text-white cursor-pointer flex items-center group"
                         >
-                            <UserRoundCog className="w-5 h-5 mr-2 text-inherit group-hover:text-white!"/>
+                            <UserRoundCog className="w-5 h-5 mr-2 text-inherit group-hover:text-white!" />
                             Perfil
                         </li>
                         <li
                             className=" px-4 py-3 text-sm text-gray-700 hover:bg-orange-light hover:text-white cursor-pointer flex items-center group"
                         >
-                            <Settings className="w-5 h-5 mr-2 text-inherit group-hover:text-white!"/>
+                            <Settings className="w-5 h-5 mr-2 text-inherit group-hover:text-white!" />
                             Configuración
                         </li>
                         <li
                             className=" px-4 py-3 text-sm text-red-600 hover:bg-orange-light hover:text-white cursor-pointer flex items-center group"
                             onClick={handleLogout}
                         >
-                            <LogOut color="red" className="w-5 h-5 mr-2 text-inherit group-hover:text-white!"/>
+                            <LogOut color="red" className="w-5 h-5 mr-2 text-inherit group-hover:text-white!" />
                             Cerrar sesión
-                        </li> 
+                        </li>
                     </ul>
                 </div>
             )}

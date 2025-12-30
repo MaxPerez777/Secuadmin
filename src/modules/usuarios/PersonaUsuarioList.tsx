@@ -76,10 +76,8 @@ export default function PersonaUsuarioList() {
             const usuarios = await getUsuariosSistemaByPersonaId(personaId);
             if (usuarios.length > 0) {
                 setUsuarioSeleccionado(usuarios[0]);
-                console.log('Usuario encontrado:', usuarios[0]);
             } else {
                 setUsuarioSeleccionado(null);
-                console.log('No se encontró usuario para la persona:', personaId);
             }
         } catch (error) {
             console.error('Error al obtener usuario de persona:', error);

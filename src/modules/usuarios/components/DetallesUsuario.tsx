@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { usuarioSchema, UsuarioSchema } from "@/schemas/usuarioSchema";
-import { updateUsuario } from "@/services/apiUsuarios";
+import { updateUsuario, uploadImage } from "@/services/apiUsuarios";
 import { useAlert } from "@/contexts/AlertContext";
 interface DetallesUsuarioProps {
     persona?: Persona | null;
@@ -22,6 +22,7 @@ export default function DetallesUsuario({ persona, usuario }: DetallesUsuarioPro
     const [file, setFile] = useState<File | null>(null);
     const [imagenPrevia, setImagenPrevia] = useState<string | null>(null);
     const [currentPassword, setCurrentPassword] = useState<string>("");
+    const { showAlert } = useAlert();
 
     
     // Mapeo de IDs de género a nombres
@@ -66,12 +67,12 @@ export default function DetallesUsuario({ persona, usuario }: DetallesUsuarioPro
             form.reset({
                 idPersona: persona?.idPersona || 0,
                 username: usuario.username,
-                passwordHash: usuario.passwordHash,
+                passwordHash: "", // No mostrar la contraseña actual por seguridad
                 estaActivo: usuario.estaActivo,
                 esSuperAdmin: usuario.esSuperAdmin,
                 avatar: usuario.avatar || "",
             });
-            // Actualizar el estado de la contraseña actual
+            // Actualizar el estado de la contraseña actual (para referencia interna)
             setCurrentPassword(usuario.passwordHash || (persona ? generarPassword(persona) : ""));
         }
     }, [usuario, persona, form]);
@@ -80,6 +81,21 @@ export default function DetallesUsuario({ persona, usuario }: DetallesUsuarioPro
     const handleFileChange = (files: File[]) => {
         if (files.length > 0) {
             const selectedFile = files[0];
+            
+            // Validar que sea un archivo de imagen permitido
+            const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+            const maxSize = 2 * 1024 * 1024; // 2MB
+            
+            if (!allowedTypes.includes(selectedFile.type)) {
+                showAlert('error', 'Archivo no válido', 'Formato de archivo no permitido. Solo se permiten imágenes (jpeg, png, gif, webp)');
+                return;
+            }
+            
+            if (selectedFile.size > maxSize) {
+                showAlert('error', 'Archivo demasiado grande', 'El archivo es demasiado grande. El tamaño máximo es 2MB');
+                return;
+            }
+            
             setFile(selectedFile);
             setImagenPrevia(URL.createObjectURL(selectedFile));
             form.setValue('avatar', selectedFile.name);
@@ -117,11 +133,11 @@ export default function DetallesUsuario({ persona, usuario }: DetallesUsuarioPro
                 setCurrentPassword(dniPassword);
                 
                 // Mostrar notificación de éxito
-                alert('Contraseña reseteada exitosamente al DNI');
+                showAlert('success', 'Contraseña reseteada', 'La contraseña ha sido reseteada exitosamente al DNI del usuario');
             }
         } catch (error) {
             console.error('Error al resetear contraseña:', error);
-            alert('Error al resetear la contraseña. Por favor, inténtalo de nuevo.');
+            showAlert('error', 'Error al resetear', 'No se pudo resetear la contraseña. Por favor, inténtalo de nuevo.');
         }
     };
 
@@ -145,14 +161,59 @@ export default function DetallesUsuario({ persona, usuario }: DetallesUsuarioPro
 
     // Función para guardar cambios
     const saveChanges = async (data: UsuarioSchema) => {
+        if (!usuario) {
+            console.error('No hay usuario para actualizar');
+            return;
+        }
+
         try {
-            // Aquí iría la lógica para actualizar el usuario
-            console.log('Guardando cambios:', data);
+            // Subir imagen si hay un archivo seleccionado
+            let avatarUrl = usuario.avatar; // Mantener el avatar actual por defecto
+            if (file) {
+                try {
+                    const uploadedImage = await uploadImage(file);
+                    avatarUrl = uploadedImage.ruta;
+                    console.log('Avatar actualizado exitosamente:', avatarUrl);
+                } catch (uploadError) {
+                    console.error('Error al subir el avatar:', uploadError);
+                    // Continuar con el avatar existente si falla la subida
+                }
+            }
+
+            // Transformar datos para el backend (snake_case)
+            const usuarioData: any = {
+                username: data.username,
+                esta_activo: data.estaActivo,
+                es_super_admin: data.esSuperAdmin,
+                avatar: avatarUrl,
+            };
+
+            // Solo incluir contraseña si se ha modificado y no está vacía
+            // NOTA: Como no hay campo de contraseña en el formulario, passwordHash siempre estará vacío
+            // Por lo tanto, nunca se modificará la contraseña al editar solo el avatar
+            if (data.passwordHash && data.passwordHash.trim() !== "") {
+                // Verificar que la contraseña sea diferente a la actual (comparando hashes)
+                if (data.passwordHash !== usuario?.passwordHash) {
+                    usuarioData.password_hash = data.passwordHash;
+                }
+            }
+
+            // Actualizar usuario usando la API
+            await updateUsuario(usuario.idUsuario, usuarioData);
+
             setIsEditing(false);
             setFile(null);
             setImagenPrevia(null);
+            
+            // Mostrar mensaje de éxito
+            showAlert('success', 'Cambios guardados', 'Los cambios del usuario han sido guardados exitosamente');
+            
+            // Recargar la página para mostrar los cambios
+            window.location.reload();
+
         } catch (error) {
-            console.error('Error al guardar cambios:', error);
+            console.error('❌ Error al guardar cambios:', error);
+            showAlert('error', 'Error al guardar', 'No se pudieron guardar los cambios. Por favor, inténtalo de nuevo.');
         }
     };
 
@@ -227,8 +288,12 @@ export default function DetallesUsuario({ persona, usuario }: DetallesUsuarioPro
                         </div>
                         <div className="flex flex-col items-center gap-4">
                             <div className="relative">
-                                <Avatar className="h-24 w-24 border-2 border-gray-200 shadow-md">
-                                    <AvatarImage src={imagenPrevia ?? undefined} alt="Avatar preview" />
+                                <Avatar className="h-24 w-24 border-2 border-gray-200 shadow-md overflow-hidden">
+                                    <AvatarImage 
+                                        src={imagenPrevia ?? usuario?.avatar ?? undefined} 
+                                        alt="Avatar preview" 
+                                        className="object-cover w-full h-full"
+                                    />
                                     <AvatarFallback className="text-lg font-semibold bg-gray-100 text-gray-700">
                                         {persona?.nombre?.charAt(0)}
                                         {persona?.apellidoPaterno?.charAt(0)}
@@ -252,9 +317,12 @@ export default function DetallesUsuario({ persona, usuario }: DetallesUsuarioPro
                             </div>
                             <div className="text-center">
                                 <p className="text-sm text-gray-600 mb-2">
-                                    {imagenPrevia ? 'Imagen seleccionada' : 'Haz clic para subir imagen'}
+                                    {imagenPrevia ? 'Nueva imagen seleccionada' : (usuario?.avatar ? 'Avatar actual' : 'Sin avatar')}
                                 </p>
                                 <p className="text-xs text-gray-500">
+                                    {imagenPrevia ? 'Haz clic en "Guardar Cambios" para actualizar' : 'Haz clic para subir una nueva imagen'}
+                                </p>
+                                <p className="text-xs text-gray-400 mt-1">
                                     JPG, PNG o GIF · Máx. 2MB
                                 </p>
                             </div>

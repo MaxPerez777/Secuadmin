@@ -13,7 +13,9 @@ export const usuarioSchema = z.object({
     
     passwordHash: z.string()
         .min(6, { message: "La contraseña debe tener al menos 6 caracteres" })
-        .max(100, { message: "La contraseña no puede exceder los 100 caracteres" }),
+        .max(100, { message: "La contraseña no puede exceder los 100 caracteres" })
+        .optional()
+        .or(z.literal('')),
     
     estaActivo: z.boolean()
         .optional()

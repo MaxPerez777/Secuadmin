@@ -1,36 +1,80 @@
 // src/pages/login/components/formulario.tsx
 'use client';
 
-import { useState } from 'react';
-import { Mail, KeyRound } from 'lucide-react';
+import { useState, useCallback } from 'react';
+import { Mail, KeyRound, Eye, EyeOff } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import { getUsuarioById } from '@/services/apiUsuarios';
 import { Usuario } from '@/types/usuarios';
 
 export default function Formulario() {
-  const [username, setUsername] = useState('');
+  const [correoElectronico, setCorreoElectronico] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useAuth();
   const router = useRouter();
+  const { executeRecaptcha } = useGoogleReCaptcha();
+
+  // Handle reCAPTCHA token generation
+  const handleReCaptchaVerify = useCallback(async () => {
+    if (!executeRecaptcha) {
+      console.warn('reCAPTCHA not available yet');
+      return null;
+    }
+
+    try {
+      const token = await executeRecaptcha('login');
+      return token;
+    } catch (error) {
+      console.error('reCAPTCHA error:', error);
+      return null;
+    }
+  }, [executeRecaptcha]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
-      await login({ username, password });
+      // Validar campos
+      if (!correoElectronico.trim() || !password.trim()) {
+        setError('Por favor ingrese correo electrónico y contraseña');
+        return;
+      }
+
+      // Generar token reCAPTCHA
+      const captchaToken = await handleReCaptchaVerify();
+      
+      if (!captchaToken) {
+        throw new Error('No se pudo cargar reCAPTCHA. Por favor, recarga la página.');
+      }
+
+      await login({ 
+        correoElectronico: correoElectronico.trim(),
+        password: password.trim(),
+        captcha: captchaToken
+      });
+      
       // Redirigir al dashboard después del login exitoso
-      router.push('/modulos');
+      router.push('/');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al iniciar sesión');
-      console.error('Login error:', err);
+      // Capturar el error y mostrar solo el mensaje amigable
+      const errorMessage = err instanceof Error ? err.message : 'Error al iniciar sesión';
+      setError(errorMessage);
+      // No mostrar error en consola para producción
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Error de login:', errorMessage);
+      }
+      // Prevenir que el error se propague a Next.js
+      return;
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -62,7 +106,7 @@ export default function Formulario() {
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
             <div>
-              <label htmlFor="username" className="block text-sm font-bold color-blue mb-2">
+              <label htmlFor="correoElectronico" className="block text-sm font-bold color-blue mb-2">
                 Correo Electrónico
               </label>
               <div className="relative">
@@ -70,13 +114,13 @@ export default function Formulario() {
                   <Mail className="h-5 w-5 color-blue" />
                 </div>
                 <input
-                  id="username"
-                  name="username"
+                  id="correoElectronico"
+                  name="correoElectronico"
                   type="email"
                   autoComplete="username"
                   required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  value={correoElectronico}
+                  onChange={(e) => setCorreoElectronico(e.target.value)}
                   className="appearance-none relative block w-full pl-10 pr-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
                   placeholder="example@gmail.com"
                 />
@@ -95,14 +139,25 @@ export default function Formulario() {
                 <input
                   id="password"
                   name="password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="appearance-none relative block w-full pl-10 pr-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                  className="appearance-none relative block w-full pl-10 pr-10 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
                   placeholder="Contraseña"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-5 w-5 color-blue hover:text-gray-600 cursor-pointer" />
+                  ) : (
+                    <Eye className="h-5 w-5 color-blue hover:text-gray-600 cursor-pointer" />
+                  )}
+                </button>
               </div>
             </div>
 
@@ -113,11 +168,11 @@ export default function Formulario() {
           <div>
             <button
               type="submit"
-              disabled={isLoading}
-              className={`group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-bold rounded-md text-white bg-blue focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${isLoading ? 'opacity-70 cursor-not-allowed' : ''
+              disabled={isSubmitting}
+              className={`group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-bold rounded-md text-white bg-blue focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${isSubmitting ? 'opacity-70 cursor-not-allowed' : ''
                 }`}
             >
-              {isLoading ? 'Iniciando sesión...' : 'Iniciar sesión'}
+              {isSubmitting ? 'Iniciando sesión...' : 'Iniciar sesión'}
             </button>
           </div>
           <div className="flex items-center justify-between">
