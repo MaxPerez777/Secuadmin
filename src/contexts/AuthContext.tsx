@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, ReactNode, useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from 'next/router';  // Cambiado a Pages Router
 import { LoginResponse } from '@/types/LoginResponse';
 import { LoginCredentials } from '@/types/LoginCredentials';
 
@@ -164,7 +164,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const data = await response.json();
-      console.log('Respuesta del backend:', data);
       
       // Verificar si la respuesta indica éxito
       if (data.success === false) {
@@ -263,10 +262,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         document.cookie = c.trim().split('=')[0] + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
       });
 
-      if (typeof window !== 'undefined') {
-        // Force a hard redirect to ensure all state is cleared
-        window.location.href = '/login';
-      }
+      // Redirect to login using Next.js router
+      router.push('/login');
      
     }
   };
