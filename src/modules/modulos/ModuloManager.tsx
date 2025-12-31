@@ -2,44 +2,68 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Modulo } from "@/types/modulos";
 
 interface ModuloManagerProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: any) => Promise<void>;
+  onSubmit: (data: any, id?: number) => Promise<void>;
   sistemaId: string;
+  modulo?: Modulo | null;
 }
 
-export function ModuloManager({ open, onClose, onSubmit, sistemaId }: ModuloManagerProps) {
+export function ModuloManager({
+  open,
+  onClose,
+  onSubmit,
+  sistemaId,
+  modulo,
+}: ModuloManagerProps) {
+
   const [form, setForm] = useState({
     nombre: "",
     descripcion: "",
     icono: "box",
     es_activo: true,
-    orden: 0
+    orden: 0,
   });
+
+  // 👉 Precargar datos si es edición
+  useEffect(() => {
+    if (modulo) {
+      setForm({
+        nombre: modulo.nombre,
+        descripcion: modulo.descripcion || "",
+        icono: modulo.icono || "box",
+        es_activo: modulo.es_activo,
+        orden: modulo.orden || 0,
+      });
+    } else {
+      setForm({
+        nombre: "",
+        descripcion: "",
+        icono: "box",
+        es_activo: true,
+        orden: 0,
+      });
+    }
+  }, [modulo, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSubmit(form);
-    setForm({ 
-      nombre: "", 
-      descripcion: "", 
-      icono: "box", 
-      es_activo: true,
-      orden: 0
-    });
+    await onSubmit(form, modulo?.modulos_id);
+    onClose();
   };
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[500px] rounded-xl">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold text-black">
-            Registro de Módulos
+            {modulo ? "Editar Módulo" : "Registro de Módulos"}
           </DialogTitle>
           <p className="text-sm text-gray-500">
-            Complete la información del módulo
+            {modulo ? "Modifique la información del módulo" : "Complete la información del módulo"}
           </p>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-5 mt-4 text-black ">

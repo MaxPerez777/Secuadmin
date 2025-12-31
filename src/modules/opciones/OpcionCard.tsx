@@ -1,3 +1,5 @@
+
+
 import {
   MoreVertical,
   Pencil,
@@ -13,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Opcion } from "@/types/modulos";
+import { Opcion } from "@/types/opciones";
 
 const icons = {
   box: Box,
@@ -29,6 +31,7 @@ interface Props {
 }
 
 export const OpcionCard = ({ opcion, onEdit, onDelete }: Props) => {
+  
   const Icon = icons[opcion.icono as keyof typeof icons] || Box;
 
   return (
@@ -36,16 +39,6 @@ export const OpcionCard = ({ opcion, onEdit, onDelete }: Props) => {
       className="relative border rounded-xl p-3 bg-white hover:shadow-md transition flex flex-col"
       style={{ width: 200, height: 200 }}
     >
-      <span
-        className={`absolute top-2 left-2 text-xs px-2 py-1 rounded-full ${
-          opcion.es_activo
-            ? "bg-blue-100 text-[#10174B]"
-            : "bg-gray-200 text-gray-600"
-        }`}
-      >
-        {opcion.es_activo ? "Activo" : "Inactivo"}
-      </span>
-
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="absolute top-2 right-2 text-gray-400">
@@ -53,7 +46,7 @@ export const OpcionCard = ({ opcion, onEdit, onDelete }: Props) => {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="z-/[9999] bg-white shadow-lg rounded-md border border-gray-200">
-          <DropdownMenuItem onClick={onEdit}>
+          <DropdownMenuItem onClick={onEdit} className="text-[#313A71] focus:text-[#313A71]">
             <Pencil className="mr-2 h-4 w-4" /> Editar
           </DropdownMenuItem>
           <DropdownMenuItem

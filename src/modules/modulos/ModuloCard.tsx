@@ -52,8 +52,8 @@ export function ModuloCard({ modulo, onEdit, onDelete }: Props) {
             <MoreVertical className="h-4 w-4" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={onEdit}>
+        <DropdownMenuContent align="end" className="z-/[9999] bg-white shadow-lg rounded-md border border-gray-200">
+          <DropdownMenuItem onClick={onEdit} className="text-[#313A71] focus:text-[#313A71]">
             <Pencil className="mr-2 h-4 w-4" /> Editar
           </DropdownMenuItem>
           <DropdownMenuItem

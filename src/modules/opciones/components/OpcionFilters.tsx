@@ -6,38 +6,47 @@ import { Search } from "lucide-react";
 interface Props {
   empresas: any[];
   sistemas: any[];
+  modulos: any[];
   selectedEmpresa: string;
   selectedSistema: string;
+  selectedModulo: string;
   searchTerm: string;
   onEmpresaChange: (v: string) => void;
   onSistemaChange: (v: string) => void;
+  onModuloChange: (v: string) => void;
   onSearchChange: (v: string) => void;
 }
 
 export function OpcionFilters({
   empresas,
   sistemas,
+  modulos,
   selectedEmpresa,
   selectedSistema,
+  selectedModulo,
   searchTerm,
   onEmpresaChange,
   onSistemaChange,
+  onModuloChange,
   onSearchChange,
 }: Props) {
   const handleSistemaChange = (idSistema: string) => {
     onSistemaChange(idSistema);
+    onModuloChange(""); // Reset modulo when sistema changes
     onSearchChange(""); // Clear search when sistema changes
   };
 
   const handleEmpresaChange = (idEmpresa: string) => {
     onEmpresaChange(idEmpresa);
     onSistemaChange(""); // Reset sistema when empresa changes
+    onModuloChange(""); // Reset modulo when empresa changes
     onSearchChange(""); // Clear search when empresa changes
   };
- {/*}  const handleModuloChange = (idSistema: string) => {
-    onEmpresaChange(idSistema);
-    onSistemaChange(""); // Reset sistema when empresa changes
-    onSearchChange(""); */}
+
+  const handleModuloChange = (idModulo: string) => {
+    onModuloChange(idModulo);
+    onSearchChange(""); // Clear search when modulo changes
+  };
 
   return (
     <div className="flex flex-wrap items-end gap-4 justify-end">
@@ -82,18 +91,18 @@ export function OpcionFilters({
         <label className="block text-sm font-medium text-gray-700 mb-1">Modulos</label>
         <select
           className="h-10 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:bg-gray-50"
-          value={selectedSistema}
-          onChange={(e) => handleSistemaChange(e.target.value)}
-          disabled={!selectedEmpresa}
+          value={selectedModulo}
+          onChange={(e) => handleModuloChange(e.target.value)}
+          disabled={!selectedSistema}
         >
           <option value="">
-            {!selectedEmpresa
-              ? "Primero selecciona empresa"
-              : "Selecciona sistema"}
+            {!selectedSistema
+              ? "Primero selecciona sistema"
+              : "Selecciona módulo"}
           </option>
-          {sistemas.map((s) => (
-            <option key={s.idModulo} value={s.idModulo}>
-              {s.nombre}
+          {modulos.map((m) => (
+            <option key={m.modulos_id} value={m.modulos_id}>
+              {m.nombre}
             </option>
           ))}
         </select>

@@ -12,6 +12,7 @@ import { getSistemas } from "@/services/apiSistema";
 import {
   getModulos,
   createModulo,
+  updateModulo,
   deleteModulo,
 } from "@/services/apiModulos";
 
@@ -39,6 +40,7 @@ export default function ModuloList() {
 
   const [tab, setTab] = useState<"todos" | "activos" | "recientes">("todos");
   const [openManager, setOpenManager] = useState(false);
+  const [moduloEditando, setModuloEditando] = useState<Modulo | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -106,54 +108,64 @@ export default function ModuloList() {
     filtrarModulos();
   }, [empresa, sistema, todosLosModulos]);
 
-const handleCreate = async (data: any) => {
+const handleCreate = async (data: any, id?: number) => {
   try {
-    // 1. Primero creamos el módulo
-    console.log('Creando módulo con datos:', data);
-    const nuevoModulo = await createModulo(data);
-    console.log('Módulo creado:', nuevoModulo);
-    
-    // 2. Luego creamos la relación empresa-sistema-módulo
-    if (empresa && sistema) {
-      const fechaActual = new Date().toISOString();
-      const relacionData = {
-        id_empresa: Number(empresa),
-        id_sistema: Number(sistema),
-        id_modulo: (nuevoModulo as any)?.data?.modulos_id || (nuevoModulo as any)?.modulos_id,
-        estado: 'ACTIVO',
-        fecha_activacion: fechaActual,
-        fecha_expiracion: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString() // 1 año después
-      };
-      
-      console.log('Creando relación con:', relacionData);
-      
-      const response = await fetch('/api/proxy?service=config&path=empresa-sistema-modulo', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(relacionData),
-        credentials: 'include',
+    if (id) {
+      // Editar módulo existente
+      console.log('Editando módulo con datos:', data);
+      await updateModulo(id, data);
+      toast({ 
+        title: "Módulo actualizado correctamente",
+        description: "El módulo se ha actualizado correctamente."
       });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        console.error('Error en la respuesta del servidor:', {
-          status: response.status,
-          statusText: response.statusText,
-          errorData
+    } else {
+      // Crear nuevo módulo
+      console.log('Creando módulo con datos:', data);
+      const nuevoModulo = await createModulo(data);
+      console.log('Módulo creado:', nuevoModulo);
+      
+      // 2. Luego creamos la relación empresa-sistema-módulo
+      if (empresa && sistema) {
+        const fechaActual = new Date().toISOString();
+        const relacionData = {
+          id_empresa: Number(empresa),
+          id_sistema: Number(sistema),
+          id_modulo: (nuevoModulo as any)?.data?.modulos_id || (nuevoModulo as any)?.modulos_id,
+          estado: 'ACTIVO',
+          fecha_activacion: fechaActual,
+          fecha_expiracion: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString() // 1 año después
+        };
+        
+        console.log('Creando relación con:', relacionData);
+        
+        const response = await fetch('/api/proxy?service=config&path=empresa-sistema-modulo', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(relacionData),
+          credentials: 'include',
         });
-        throw new Error(errorData.message || 'Error al crear la relación empresa-sistema-módulo');
-      }
 
-      const relacionCreada = await response.json();
-      console.log('Relación creada:', relacionCreada);
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          console.error('Error en la respuesta del servidor:', {
+            status: response.status,
+            statusText: response.statusText,
+            errorData
+          });
+          throw new Error(errorData.message || 'Error al crear la relación empresa-sistema-módulo');
+        }
+
+        const relacionCreada = await response.json();
+        console.log('Relación creada:', relacionCreada);
+      }
+      
+      toast({ 
+        title: "Módulo creado correctamente",
+        description: "El módulo se ha creado y vinculado al sistema correctamente."
+      });
     }
-    
-    toast({ 
-      title: "Módulo creado correctamente",
-      description: "El módulo se ha creado y vinculado al sistema correctamente."
-    });
     
     setOpenManager(false);
     
@@ -175,78 +187,15 @@ const handleCreate = async (data: any) => {
   }
 };
 
-{/*  const handleCreate = async (data: any) => {
-  try {
-    // 1. Primero creamos el módulo
-    const nuevoModulo = await createModulo(data);
-    
-    // 2. Luego creamos la relación con el sistema
-    if (sistema) {
-      await fetch('/api/proxy?service=config&path=modulos-sistemas', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          idModulo: nuevoModulo.modulos_id,
-          idSistema: Number(sistema),
-          estado: 'ACTIVO'
-        }),
-        credentials: 'include',
-      });
-    }
-    
-    toast({ title: "Módulo creado correctamente" });
+  const handleEdit = (modulo: Modulo) => {
+    setModuloEditando(modulo);
+    setOpenManager(true);
+  };
+
+  const handleCloseManager = () => {
     setOpenManager(false);
-    
-    // Recargar todos los módulos después de crear uno nuevo
-    const res = await getModulos(1, 1000);
-    setTodosLosModulos(res.data || []);
-  } catch (error) {
-    console.error('Error al crear módulo:', error);
-    toast({ 
-      title: "Error al crear módulo",
-      variant: "destructive"
-    });
-    throw error;
-  }
-};*/}
-{/*  const handleCreate = async (data: any) => {
-    try {
-      // 1. Primero creamos el módulo
-      const nuevoModulo = await createModulo(data);
-      
-      // 2. Luego creamos la relación con el sistema
-      if (sistema) {
-        await fetch('/api/proxy?service=config&path=modulos-sistemas', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            idModulo: nuevoModulo.modulos_id,
-            idSistema: Number(sistema),
-            estado: 'ACTIVO'
-          }),
-          credentials: 'include',
-        });
-      }
-      
-      toast({ title: "Módulo creado correctamente" });
-      setOpenManager(false);
-      
-      // Recargar todos los módulos después de crear uno nuevo
-      const res = await getModulos(1, 1000);
-      setTodosLosModulos(res.data || []);
-    } catch (error) {
-      console.error('Error al crear módulo:', error);
-      toast({ 
-        title: "Error al crear módulo",
-        variant: "destructive"
-      });
-      throw error; // Re-lanzar el error para manejarlo en el componente padre si es necesario
-    }
-  };*/}
+    setModuloEditando(null);
+  };
 
   const handleDelete = async (id: number) => {
     if (!confirm("¿Eliminar módulo?")) return;
@@ -336,7 +285,7 @@ const handleCreate = async (data: any) => {
             <ModuloCard
               key={m.modulos_id}
               modulo={m}
-              onEdit={() => {}}
+              onEdit={() => handleEdit(m)}
               onDelete={() => handleDelete(m.modulos_id)}
             />
           ))}
@@ -346,9 +295,10 @@ const handleCreate = async (data: any) => {
       {/* MODAL */}
       <ModuloManager
         open={openManager}
-        onClose={() => setOpenManager(false)}
+        onClose={handleCloseManager}
         onSubmit={handleCreate}
         sistemaId={sistema}
+        modulo={moduloEditando}
       />
     </div>
   );
