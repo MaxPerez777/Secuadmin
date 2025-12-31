@@ -64,13 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Use the stored id_empresa if it exists, otherwise use the one from the API
         idPersona: storedUserData?.idPersona || userData.idPersona,
         id_empresa: storedUserData?.id_empresa || userData.id_empresa || storedUserData?.user?.id_empresa,
+        // Preserve es_super_admin from stored user data
+        es_super_admin: storedUserData?.es_super_admin || userData.es_super_admin,
         // Preserve avatar from stored user data
         avatar: storedUserData?.avatar || userData.avatar
       };
 
-      const userString = JSON.stringify(updatedUser);
-
       // Update user data in state and storage
+      const userString = JSON.stringify(updatedUser);
       setUser(updatedUser);
       localStorage.setItem('user', userString);
 
@@ -182,13 +183,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error('No se recibieron datos de usuario en la respuesta');
       }
 
-      // Ensure id_empresa is set from the API response
+      // Guardar todos los campos del usuario incluyendo es_super_admin
       const userWithCompany = {
         ...userData,
         token: token,
         // Use the company ID from the user data
         id_empresa: userData.id_empresa
       };
+
+      console.log('Usuario guardado en login:', userWithCompany);
 
       const userString = JSON.stringify(userWithCompany);
       localStorage.setItem('user', userString);

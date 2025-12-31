@@ -4,6 +4,7 @@ import '../app/globals.css';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { PermissionProvider } from '@/contexts/PermissionContext';
 import { AlertProvider } from '@/contexts/AlertContext';
+import { PermissionLayout } from '@/app/PermissionLayout';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
@@ -51,10 +52,12 @@ function AppWithAuth({ Component, pageProps }: { Component: any; pageProps: any 
     return <Component {...pageProps} />;
   }
 
-  // Usuario autenticado, mostrar con providers
+  // Usuario autenticado, mostrar con layout de permisos
   return (
     <PermissionProvider userId={user.id}>
-      <Component {...pageProps} />
+      <PermissionLayout>
+        <Component {...pageProps} />
+      </PermissionLayout>
     </PermissionProvider>
   );
 }

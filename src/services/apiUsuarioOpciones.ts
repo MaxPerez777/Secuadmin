@@ -14,7 +14,7 @@ export async function getUsuarioOpciones(
     idUsuario?: number,
     idEmpresaModuloOpcion?: number,
     page: number = 1,
-    perPage: number = 1000,
+    perPage: number = 10,
     search?: string
 ): Promise<PaginatedResponse<UsuarioOpcion>> {
     // Si tenemos ambos IDs, usamos la ruta específica
