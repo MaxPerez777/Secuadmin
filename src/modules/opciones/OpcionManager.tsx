@@ -13,6 +13,22 @@ interface OpcionManagerProps {
   opcion?: Opcion | null;
 }
 
+interface RelacionModulo {
+  id_empresa_sistema_modulo: number;
+  id_modulo: number;
+  nombre: string;
+}
+
+interface OpcionForm {
+  nombre: string;
+  descripcion: string;
+  icono: string;
+  es_activo: boolean;
+  nombre_alias: string;
+  ruta: string;
+  id_empresa_sistema_modulo?: number;
+}
+
 export function OpcionManager({
   open,
   onClose,
@@ -21,12 +37,40 @@ export function OpcionManager({
   opcion,
 }: OpcionManagerProps) {
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<OpcionForm>({
     nombre: "",
     descripcion: "",
     icono: "box",
     es_activo: true,
+    nombre_alias: "",
+    ruta: "",
   });
+
+  const [modulosDisponibles, setModulosDisponibles] = useState<RelacionModulo[]>([]);
+  const [moduloSeleccionado, setModuloSeleccionado] = useState<string>("");
+
+  // 👉 Cargar módulos disponibles para este sistema
+  useEffect(() => {
+    if (open && sistemaId) {
+      const cargarModulos = async () => {
+        try {
+          const response = await fetch(`/api/proxy?service=config&path=empresa-sistema-modulo&id_sistema=${sistemaId}`, {
+            credentials: 'include',
+            headers: { 'Accept': 'application/json' },
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            setModulosDisponibles(data.data || []);
+          }
+        } catch (error) {
+          console.error('Error al cargar módulos:', error);
+        }
+      };
+      
+      cargarModulos();
+    }
+  }, [open, sistemaId]);
 
   // 👉 Precargar datos si es edición
   useEffect(() => {
@@ -36,6 +80,8 @@ export function OpcionManager({
         descripcion: opcion.descripcion || "",
         icono: opcion.icono || "box",
         es_activo: opcion.esActivo,
+        nombre_alias: (opcion as any).nombreAlias || "",
+        ruta: (opcion as any).ruta || "",
       });
     } else {
       setForm({
@@ -43,6 +89,8 @@ export function OpcionManager({
         descripcion: "",
         icono: "box",
         es_activo: true,
+        nombre_alias: "",
+        ruta: "",
       });
     }
   }, [opcion, open]);
@@ -75,6 +123,49 @@ export function OpcionManager({
             }
             required
           />
+
+          {/* 👉 Selector de Módulo */}
+          <label className="text-sm font-medium text-black mt-4">Módulo</label>
+          <select
+            className="h-10 w-full rounded-md border border-black bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            value={moduloSeleccionado}
+            onChange={(e) => {
+              setModuloSeleccionado(e.target.value);
+              const modulo = modulosDisponibles.find(m => String(m.id_empresa_sistema_modulo) === e.target.value);
+              if (modulo) {
+                setForm({ ...form, id_empresa_sistema_modulo: modulo.id_empresa_sistema_modulo });
+              }
+            }}
+            required
+          >
+            <option value="">Seleccione un módulo...</option>
+            {modulosDisponibles.map((modulo) => (
+              <option key={modulo.id_empresa_sistema_modulo} value={String(modulo.id_empresa_sistema_modulo)}>
+                {modulo.nombre}
+              </option>
+            ))}
+          </select>
+
+          <label className="text-sm font-medium text-black mt-4">Nombre Alias (opcional)</label>
+          <Input
+            className="h-10 w-full rounded-md border border-black bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            placeholder="Alias para mostrar en el menú"
+            value={form.nombre_alias}
+            onChange={(e) =>
+              setForm({ ...form, nombre_alias: e.target.value })
+            }
+          />
+
+          <label className="text-sm font-medium text-black mt-4">Ruta</label>
+          <Input
+            className="h-10 w-full rounded-md border border-black bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            placeholder="/ruta-de-la-opcion"
+            value={form.ruta}
+            onChange={(e) =>
+              setForm({ ...form, ruta: e.target.value })
+            }
+          />
+
           <label className="text-sm font-medium  text-black">Descripción</label>
           <Input
            className="h-10 w-full rounded-md border border-black bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"

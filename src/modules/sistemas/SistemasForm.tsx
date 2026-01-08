@@ -57,9 +57,6 @@ type EmpresaSistemaPayload = {
 
 // 2. Componente principal
 export default function SistemasForm({ sistema, onSuccess, closeModal }: SistemaFormProps) {
-    console.log('SistemasForm renderizado - prop sistema:', sistema);
-    console.log('isEditing:', !!sistema);
-
     // Estados
     const [loading, setLoading] = useState(false);
     const [file, setFile] = useState<File | null>(null);
@@ -87,7 +84,6 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
 
     // Efectos
     useEffect(() => {
-        console.log('useEffect principal - sistema?.idSistema:', sistema?.idSistema);
         const cargarDatos = async () => {
             // Cargar empresas siempre
             await cargarEmpresas();
@@ -125,6 +121,11 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
             fechaInicio: "",
             fechaFin: "",
         });
+
+        // Mostrar imagen existente si la hay
+        if (sistema.imgSistema) {
+            setImagenPrevia(sistema.imgSistema);
+        }
 
         // 2. Relación empresa-sistema
         const relaciones = await getEmpresaSistemas(1, 1000);
@@ -182,33 +183,23 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                 es_activo: relacion.esActivo
             };
 
-            console.log('Payload enviado a API:', payload);
-            console.log('idSistema recibido:', idSistema, 'tipo:', typeof idSistema);
-            console.log('relacion.idEmpresa:', relacion.idEmpresa, 'tipo:', typeof relacion.idEmpresa);
-            console.log('relacionExistente:', relacionExistente);
-
             if (relacionExistente) {
                 // Si la empresa cambió, eliminar la relación anterior y crear una nueva
                 if (relacionExistente.idEmpresa !== relacion.idEmpresa) {
-                    console.log('Cambiando de empresa - eliminando relación anterior');
                     await deleteEmpresaSistema(relacionExistente.idEmpresa, relacionExistente.idSistema);
-                    console.log('Creando nueva relación con empresa:', relacion.idEmpresa);
                     await createEmpresaSistema(payload as any);
                 } else {
-                    // Actualizar relación existente (misma empresa)
-                    console.log('Actualizando relación existente');
+                    // Actualizar relación existente (misma empresa)    
                     try {
                         await updateEmpresaSistema(payload.id_empresa, payload.id_sistema, payload as any);
                     } catch (updateError) {
                         console.error('Error al actualizar, intentando crear nueva relación:', updateError);
                         // Si falla la actualización, intentamos crear una nueva relación
-                        console.log('Creando nueva relación como fallback');
                         await createEmpresaSistema(payload as any);
                     }
                 }
             } else {
                 // Crear nueva relación
-                console.log('Creando nueva relación');
                 await createEmpresaSistema(payload as any);
             }
         } catch (error) {
@@ -232,26 +223,45 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
 
             let sistemaGuardado: Sistema | { message: string; data: Sistema };
 
+            let imgSistemaUrl = sistema?.imgSistema || "";
+
             if (isEditing && sistema?.idSistema) {
-                sistemaGuardado = await updateSistema(sistema.idSistema, sistemaData);
-                if (file) await updateImage(sistema.idSistema, file);
+                // Si hay un nuevo archivo
+                if (file) {
+                    const response = await uploadImage(file);
+                    imgSistemaUrl = response.ruta;
+                }
+
+                // Actualizar sistema con la información de la imagen
+                const sistemaDataConImagen = {
+                    ...sistemaData,
+                    img_sistema: imgSistemaUrl
+                };
+                sistemaGuardado = await updateSistema(sistema.idSistema, sistemaDataConImagen);
             } else {
-                sistemaGuardado = await createSistema(sistemaData);
-                console.log('sistemaGuardado después de crear:', sistemaGuardado);
-                if (file) await uploadImage(file);
+                // Creación
+                if (file) {
+                    const response = await uploadImage(file);
+                    imgSistemaUrl = response.ruta;
+                }
+
+                // Crear sistema con la información de la imagen
+                const sistemaDataConImagen = {
+                    ...sistemaData,
+                    img_sistema: imgSistemaUrl
+                };
+                sistemaGuardado = await createSistema(sistemaDataConImagen);
             }
 
             // Extraer el ID correcto del sistema guardado
             const idSistemaGuardado = 'data' in sistemaGuardado
                 ? (sistemaGuardado as unknown as { message: string; data: Sistema }).data.idSistema
                 : (sistemaGuardado as Sistema).idSistema;
-            console.log('sistemaGuardado.idSistema:', idSistemaGuardado);
 
             // 2. Manejo de relación empresa-sistema (después de obtener sistemaGuardado.idSistema)
 
             // Caso 1: Nuevo sistema con empresa seleccionada
             if (!isEditing && data.idEmpresa) {
-                console.log('Nuevo sistema con empresa, creando relación');
                 await manejarRelacionEmpresa(idSistemaGuardado, {
                     idEmpresa: data.idEmpresa,
                     fechaInicio: data.fechaInicio || new Date().toISOString(),
@@ -266,7 +276,6 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                 const relacionExistente = relaciones.data?.find(r => r.idSistema === sistema.idSistema);
 
                 if (relacionExistente && relacionExistente.idEmpresa !== data.idEmpresa) {
-                    console.log('Cambiando de empresa - eliminando relación anterior y creando nueva');
                     await deleteEmpresaSistema(relacionExistente.idEmpresa, relacionExistente.idSistema);
                     await manejarRelacionEmpresa(idSistemaGuardado, {
                         idEmpresa: data.idEmpresa,
@@ -275,7 +284,6 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                         esActivo: data.esActivo ?? true
                     });
                 } else if (!relacionExistente) {
-                    console.log('No existía relación, creando nueva');
                     await manejarRelacionEmpresa(idSistemaGuardado, {
                         idEmpresa: data.idEmpresa,
                         fechaInicio: data.fechaInicio || new Date().toISOString(),
@@ -294,7 +302,6 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                         relacionExistente.esActivo !== (data.esActivo ?? true);
 
                     if (fechasCambiaron) {
-                        console.log('Misma empresa pero fechas/estado cambiaron - actualizando relación');
                         await manejarRelacionEmpresa(idSistemaGuardado, {
                             idEmpresa: data.idEmpresa,
                             fechaInicio: data.fechaInicio || new Date().toISOString(),
@@ -302,13 +309,12 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                             esActivo: data.esActivo ?? true
                         });
                     } else {
-                        console.log('Misma empresa y sin cambios en fechas/estado, omitiendo manejo de relación');
+                        toast.success('Sistema guardado correctamente');
                     }
                 }
             }
             // Caso 3: Editando sistema sin seleccionar empresa (no tocar relación)
             else {
-                console.log('Editando sistema sin modificar relación empresa-sistema');
             }
 
             toast.success('Sistema guardado correctamente');
@@ -322,8 +328,6 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
             setLoading(false);
         }
     };
-
-
     // Render del formulario
     return (
         <DialogContent className="w-full md:min-w-[250px] max-h-[90vh] md:max-h-[110vh] overflow-y-auto">
@@ -354,8 +358,8 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                             >
                                 <option value="">Seleccione una empresa</option>
                                 {empresas.map((empresa) => (
-                                    <option 
-                                        key={empresa.idEmpresa} 
+                                    <option
+                                        key={empresa.idEmpresa}
                                         value={empresa.idEmpresa}
                                         className="bg-white text-[#313A71] cursor-pointer"
                                     >
@@ -379,12 +383,12 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <FormFieldWrapper name="fechaInicio" control={form.control} label="Fecha de Inicio">
                             <Input type="date" {...form.register("fechaInicio")}
-                            className="border-input cursor-text h-10 md:h-12 text-sm md:text-base" />
+                                className="border-input cursor-text h-10 md:h-12 text-sm md:text-base" />
                         </FormFieldWrapper>
 
                         <FormFieldWrapper name="fechaFin" control={form.control} label="Fecha Final">
-                            <Input type="date" {...form.register("fechaFin")} 
-                            className="border-input cursor-text h-10 md:h-12 text-sm md:text-base"/>
+                            <Input type="date" {...form.register("fechaFin")}
+                                className="border-input cursor-text h-10 md:h-12 text-sm md:text-base" />
                         </FormFieldWrapper>
                     </div>
 
@@ -440,14 +444,14 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                                         <p className="text-sm text-muted-foreground">
                                             Arrastra y suelta los archivos que deseas subir o selecciona los archivos
                                         </p>
-                                </div>
-                            </FileUploadDropzone>
-                        )}
-                    </FileUpload>
-                </FormFieldWrapper>
-            </div>
-        </EntityForm>
-    </DialogContent>
-);
+                                    </div>
+                                </FileUploadDropzone>
+                            )}
+                        </FileUpload>
+                    </FormFieldWrapper>
+                </div>
+            </EntityForm>
+        </DialogContent>
+    );
 
 }

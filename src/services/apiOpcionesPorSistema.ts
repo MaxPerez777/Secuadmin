@@ -35,7 +35,6 @@ export async function getOpcionesPorSistema(idSistema: number): Promise<OpcionCo
 
         const data: PaginatedResponse<EmpresaModuloOpcion> = await response.json();
         
-        // Filtrar solo las opciones que pertenecen a los módulos del sistema
         // Primero necesitamos obtener los módulos del sistema
         const modulosResponse = await fetch(`/api/proxy?service=config&path=empresa-sistema-modulo&limit=1000`, {
             credentials: 'include',
@@ -49,11 +48,31 @@ export async function getOpcionesPorSistema(idSistema: number): Promise<OpcionCo
         }
 
         const modulosData = await modulosResponse.json();
+        
         const modulosDelSistema = modulosData.data?.filter(
             (rel: any) => rel.idSistema === idSistema
         ) || [];
 
-        const idsModulosDelSistema = modulosDelSistema.map((m: any) => m.idModulo);
+        // Obtener los datos de la tabla modulos para tener el campo orden
+        const modulosResponse2 = await fetch(`/api/proxy?service=config&path=modulos&limit=1000`, {
+            credentials: 'include',
+            headers: {
+                'Accept': 'application/json',
+            },
+        });
+
+        if (!modulosResponse2.ok) {
+            throw new Error(`Error al obtener módulos: ${modulosResponse2.status}`);
+        }
+
+        const modulosData2 = await modulosResponse2.json();
+        
+        // Crear un Map para búsqueda más rápida
+        const modulosMap = new Map(
+            modulosData2.data?.map((m: any) => [m.modulos_id, m]) || []
+        );
+
+        const idsModulosDelSistema = modulosDelSistema.map((m: any) => m.idEmpresaSistemaModulo);
         
         // Filtrar las opciones que pertenecen a los módulos del sistema
         const opcionesFiltradas = data.data?.filter(
@@ -89,9 +108,28 @@ export async function getOpcionesPorSistema(idSistema: number): Promise<OpcionCo
         );
 
         // Filtrar los resultados nulos y devolver solo las opciones exitosas
-        return opcionesConDetalles
+        const opcionesSinOrdenar = opcionesConDetalles
             .filter((result: any) => result.status === 'fulfilled' && result.value !== null)
             .map((result: any) => result.value);
+        
+        const opcionesOrdenadas = opcionesSinOrdenar
+            .sort((a: OpcionConModulo, b: OpcionConModulo) => {
+                // Obtener el módulo correspondiente para cada opción
+                const moduloA = modulosDelSistema.find((m: any) => m.idEmpresaSistemaModulo === a.idEmpresaSistemaModulo);
+                const moduloB = modulosDelSistema.find((m: any) => m.idEmpresaSistemaModulo === b.idEmpresaSistemaModulo);
+                
+                // Obtener el campo orden desde el Map (más rápido que .find())
+                const moduloInfoA = modulosMap.get(moduloA?.idModulo) as any;
+                const moduloInfoB = modulosMap.get(moduloB?.idModulo) as any;
+                
+                // Ordenar según el campo 'orden' del módulo
+                const ordenA = moduloInfoA?.orden || 999;
+                const ordenB = moduloInfoB?.orden || 999;
+                
+                return ordenA - ordenB;
+            });
+
+        return opcionesOrdenadas;
 
     } catch (error) {
         console.error('Error al obtener opciones del sistema:', error);

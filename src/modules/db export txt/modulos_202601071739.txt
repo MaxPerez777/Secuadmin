@@ -1,0 +1,22 @@
+|id_modulo|nombre                |descripcion                               |orden|icono            |es_activo|created_at             |updated_at             |
+|---------|----------------------|------------------------------------------|-----|-----------------|---------|-----------------------|-----------------------|
+|1        |Dashboard             |Módulo: Dashboard                         |1    |LayoutDashboard  |true     |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|2        |Usuarios              |Módulo: Usuarios                          |2    |UserRound        |true     |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|5        |Gestión inmobiliario  |Módulo: Gestión inmobiliario              |5    |House            |true     |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|8        |Ventas                |Módulo: Ventas                            |8    |ShoppingCart     |true     |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|9        |Punto de venta        |Módulo: Punto de venta                    |9    |MapPin           |true     |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|10       |Caja                  |Módulo: Caja                              |10   |CircleDollarSign |true     |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|11       |Atención al cliente   |Módulo: Atención al cliente               |11   |Headset          |true     |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|7        |Reservas              |Módulo: Reservas                          |7    |Calendar         |false    |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|4        |Clientes Inmobiliarios|Módulo: Clientes Inmobiliarios            |4    |UsersRound       |false    |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|12       |Configuración         |Módulo: Configuración                     |12   |Settings         |true     |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|6        |Cotizaciones          |Módulo: Cotizaciones                      |6    |HandCoins        |false    |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|3        |Empresas              |Módulo: Empresas                          |3    |BriefcaseBusiness|true     |2025-07-03 21:44:46.000|2025-07-03 21:44:46.000|
+|29       |klmlm                 | vbncvnb                                  |1    |box              |true     |2026-01-05 21:58:14.961|2026-01-05 21:58:14.961|
+|30       |Home                  |Vista de datos del sistema                |1    |box              |true     |2026-01-07 14:15:35.177|2026-01-07 14:15:35.177|
+|31       |Empresas              |Gestion de Empresas                       |2    |box              |true     |2026-01-07 15:00:50.151|2026-01-07 15:01:24.845|
+|33       |Opciones              |Gestion de Opciones de modulos de sistemas|5    |box              |true     |2026-01-07 15:06:27.253|2026-01-07 15:06:27.253|
+|32       |Modulos               |Gestion de Modulos de Sistemas            |4    |box              |true     |2026-01-07 15:02:16.821|2026-01-07 15:06:43.100|
+|34       |Sistemas              |Gestion de Sistemas de empresa            |3    |box              |true     |2026-01-07 15:07:04.701|2026-01-07 15:07:04.701|
+|35       |Usuarios              |Gestion de Personas y usuarios del sistema|6    |box              |true     |2026-01-07 15:07:54.228|2026-01-07 15:07:54.228|
+|36       |Configuracion         |Configuraciones del sistema               |7    |box              |true     |2026-01-07 15:08:32.459|2026-01-07 15:08:32.459|

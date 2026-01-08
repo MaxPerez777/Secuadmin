@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Plus } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 
 import {getEmpresas} from "@/services/apiEmpresa";
@@ -12,6 +12,10 @@ import { getEmpresaSistemaModulos } from "@/services/apiEmpresaSistemaModulo";
 import { getSistemas } from "@/services/apiSistema";
 import { getModulos } from "@/services/apiModulos";
 import { getEmpresaModuloOpciones } from "@/services/apiEmpresaModuloOpcion";
+import { EmpresaModuloOpcion } from "@/types/empresaModuloOpcion";
+import { Modulo } from "@/types/modulos";
+import { Sistema } from "@/types/sistemas";
+import { Empresa } from "@/types/empresas";
 import {
   getOpciones,
   createOpcion,
