@@ -18,7 +18,7 @@ import {
 
 import { ModuloFilters } from "./components/ModuloFilters";
 import { ModuloCard } from "./ModuloCard";
-import { ModuloManager } from "./ModuloManager";
+import { ModuloManager } from "./ModuloForm";
 
 import { Modulo } from "@/types/modulos";
 

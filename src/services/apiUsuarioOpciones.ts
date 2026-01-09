@@ -19,8 +19,6 @@ export async function getUsuarioOpciones(
 ): Promise<PaginatedResponse<UsuarioOpcion>> {
     // Si tenemos ambos IDs, usamos la ruta específica
   
-
-   
     try {
         const response = await fetch(`/api/proxy?service=auth&path=usuario-opciones&page=${page}&limit=${perPage}`, {
             credentials: 'include',
@@ -39,30 +37,32 @@ export async function getUsuarioOpciones(
             );
         }
 
-        const data = await response.json();
+        const data: PaginatedResponse<any> = await response.json();
+        
+        // Mostrar estructura de un item específico
+        if (data.data && data.data.length > 0) {
+            console.log('🔍 Estructura de un item:', data.data[0]);
+        }
     
         // Si se proporcionó idUsuario, filtramos los resultados
         if (idUsuario) {
             const filteredData = {
                 ...data,
-                data: data.data.filter((item: any) => 
-                    item.idDetalleUsuario === idUsuario || item.id_detalle_usuario === idUsuario
-                )
-            };
-            
-            // Actualizamos la paginación para reflejar los resultados filtrados
-            return {
-                ...filteredData,
+                data: data.data.filter((item: any) => {
+                    return item.idDetalleUsuario === idUsuario;
+                }),
                 meta: {
-                    ...filteredData.meta,
-                    total: filteredData.data.length,
-                    currentPage: page,
-                    lastPage: Math.ceil(filteredData.data.length / perPage) || 1,
-                    perPage: perPage
+                    ...data.meta,
+                    total: data.data.filter((item: any) => item.idDetalleUsuario === idUsuario).length,
+                    pages: Math.ceil(data.data.filter((item: any) => item.idDetalleUsuario === idUsuario).length / perPage),
+                    page: page,
+                    limit: perPage
                 }
             };
+
+            return filteredData;
         }
-        
+
         return data;
     } catch (error) {
         
@@ -234,8 +234,24 @@ export async function updateUsuarioOpcion(
             }
         );
 
+        console.log('🔍 Actualizando permiso:', {
+            numericDetalleId,
+            numericOpcionId,
+            url: `/api/proxy?service=auth&path=usuario-opciones/${numericDetalleId}/${numericOpcionId}`,
+            requestData
+        });
+
         if (!response.ok) {
+            if (response.status === 404) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(
+                    errorData.message ||
+                    errorData.error ||
+                    'Usuario-opción no encontrado'
+                );
+            }
             const errorData = await response.json().catch(() => ({}));
+            console.error('🔍 Error en actualización:', errorData);
             throw new Error(
                 errorData.message ||
                 errorData.error ||

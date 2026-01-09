@@ -11,7 +11,7 @@ import { getEmpresaSistemas } from "@/services/apiEmpresaSistema";
 import { getEmpresaSistemaModulos } from "@/services/apiEmpresaSistemaModulo";
 import { getSistemas } from "@/services/apiSistema";
 import { getModulos } from "@/services/apiModulos";
-import { getEmpresaModuloOpciones } from "@/services/apiEmpresaModuloOpcion";
+import { getEmpresaModuloOpciones, createEmpresaModuloOpcion, updateEmpresaModuloOpcion, deleteEmpresaModuloOpcion } from "@/services/apiEmpresaModuloOpcion";
 import { EmpresaModuloOpcion } from "@/types/empresaModuloOpcion";
 import { Modulo } from "@/types/modulos";
 import { Sistema } from "@/types/sistemas";
@@ -25,7 +25,7 @@ import {
 
 import { OpcionFilters } from "./components/OpcionFilters";
 import { OpcionCard } from "./OpcionCard";
-import { OpcionManager } from "./OpcionManager";
+import { OpcionAsignacionManager } from "./OpcionAsignacionManager";
 
 import { Opcion } from "@/types/opciones";
 
@@ -33,6 +33,7 @@ export default function OpcionList() {
   const [empresas, setEmpresas] = useState<any[]>([]);
   const [sistemas, setSistemas] = useState<any[]>([]);
   const [modulos, setModulos] = useState<any[]>([]);
+  const [modulosParaAsignacion, setModulosParaAsignacion] = useState<any[]>([]);
   const [relaciones, setRelaciones] = useState<any[]>([]);
   const [opciones, setOpciones] = useState<Opcion[]>([]);
 
@@ -40,6 +41,10 @@ export default function OpcionList() {
   const [sistema, setSistema] = useState("");
   const [modulo, setModulo] = useState("");
   const [search, setSearch] = useState("");
+  const [tab, setTab] = useState("recientes");
+  const [openManager, setOpenManager] = useState(false);
+  const [opcionEditando, setCurrentOpcion] = useState<Opcion | null>(null);
+  const [openAsignacionManager, setOpenAsignacionManager] = useState(false);
   
   const handleEmpresaChange = (idEmpresa: string) => {
     setEmpresa(idEmpresa);
@@ -50,10 +55,6 @@ export default function OpcionList() {
     setSistema(idSistema);
     setModulo(""); 
   };
-
-  const [tab, setTab] = useState<"todos" | "recientes">("todos");
-  const [openManager, setOpenManager] = useState(false);
-  const [opcionEditando, setOpcionEditando] = useState<Opcion | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -99,7 +100,15 @@ export default function OpcionList() {
               rel.idModulo === m.modulos_id &&
               rel.estado === 'ACTIVO'
           )
-        );
+        ).map((m: any) =>({
+          ...m,
+          id_empresa_sistema_modulo: relacionesModulos.data.find(
+            (rel: any) =>
+              rel.idSistema === Number(sistema) &&
+              rel.idModulo === m.modulos_id &&
+              rel.estado === 'ACTIVO'
+          )?.idEmpresaSistemaModulo
+        }));
         
         console.log('Módulos filtrados:', modulosFiltrados);
         setModulos(modulosFiltrados);
@@ -115,7 +124,7 @@ export default function OpcionList() {
   useEffect(() => {
     const cargarTodasLasOpciones = async () => {
       const res = await getOpciones(1, 1000);
-      const opcionesMapeadas = (res.data || []).map((op: any) => ({
+      const opcionesMapeadas = (res.data || []).map((op: any) =>({
         idOpcion: op.id_opcion,
         nombre: op.nombre,
         descripcion: op.descripcion,
@@ -208,57 +217,16 @@ const handleCreate = async (data: any, id?: number) => {
       const nuevaOpcion = await createOpcion(opcionData);
       console.log('Opción creada:', nuevaOpcion);
       
-      if (empresa && sistema && modulo) {
-        const relacionesModulos = await getEmpresaSistemaModulos(1, 1000);
-        const relacionModulo = relacionesModulos.data.find(rel => 
-          rel.idEmpresa === Number(empresa) && 
-          rel.idSistema === Number(sistema) &&
-          rel.idModulo === Number(modulo) &&
-          rel.estado === 'ACTIVO'
-        );
-        
-        if (relacionModulo) {
-          const relacionData = {
-            id_empresa_sistema_modulo: relacionModulo.idEmpresaSistemaModulo,
-            id_opcion: (nuevaOpcion as any)?.data?.id_opcion || (nuevaOpcion as any)?.id_opcion
-          };
-          
-          console.log('Creando relación empresa-módulo-opción con:', relacionData);
-          
-          const response = await fetch('/api/proxy?service=config&path=empresa-modulo-opcion', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(relacionData),
-            credentials: 'include',
-          });
-
-          if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            console.error('Error en la respuesta del servidor:', {
-              status: response.status,
-              statusText: response.statusText,
-              errorData
-            });
-            throw new Error(errorData.message || 'Error al crear la relación empresa-módulo-opción');
-          }
-
-          const relacionCreada = await response.json();
-          console.log('Relación creada:', relacionCreada);
-        }
-      }
-      
       toast({ 
         title: "Opción creada correctamente",
-        description: "La opción se ha creado y vinculado al módulo correctamente."
+        description: "La opción se ha creado correctamente."
       });
     }
     
     setOpenManager(false);
     
     const res = await getOpciones(1, 1000);
-    const opcionesMapeadas = (res.data || []).map((op: any) => ({
+    const opcionesMapeadas = (res.data || []).map((op: any) =>({
       idOpcion: op.id_opcion,
       nombre: op.nombre,
       descripcion: op.descripcion,
@@ -277,7 +245,7 @@ const handleCreate = async (data: any, id?: number) => {
     });
     
     toast({ 
-      title: "Error al crear opción",
+      title: "Error al guardar opción",
       description: error instanceof Error ? error.message : "Ocurrió un error inesperado",
       variant: "destructive"
     });
@@ -285,67 +253,294 @@ const handleCreate = async (data: any, id?: number) => {
 };
 
   const handleEdit = (opcion: Opcion) => {
-    setOpcionEditando(opcion);
-    setOpenManager(true);
+    // Buscar la relación empresa-módulo-opción para esta opción
+    const buscarRelacion = async () => {
+      try {
+        // 1. Traer todas las relaciones empresa-módulo-opción usando el servicio
+        const responseRelaciones = await getEmpresaModuloOpciones(1, 1000);
+        const relaciones = responseRelaciones.data || [];
+        const relacion = relaciones.find((rel: any) => 
+          rel.id_opcion === opcion.idOpcion
+        );
+        
+        console.log('Relación encontrada:', relacion);
+        
+        // 2. Si hay relación, buscar también los datos del módulo
+        let moduloRelacionado = null;
+        let idEmpresaSistemaModulo = 0;
+        
+        if (relacion) {
+          idEmpresaSistemaModulo = relacion.idEmpresaSistemaModulo;
+          try {
+            // Traer todos los empresa-sistema-módulo para encontrar el módulo
+            const responseModulos = await getEmpresaSistemaModulos(1, 1000);
+            const empresaSistemaModulo = responseModulos.data?.find((m: any) => 
+              m.idEmpresaSistemaModulo === relacion.idEmpresaSistemaModulo
+            );
+            
+            if (empresaSistemaModulo) {
+              // Traer todos los módulos para encontrar el nombre
+              const responseTodosModulos = await getModulos(1, 1000);
+              moduloRelacionado = responseTodosModulos.data?.find((mod: any) => 
+                mod.modulos_id === empresaSistemaModulo.idModulo
+              );
+            }
+            
+            console.log('Módulo relacionado:', moduloRelacionado);
+          } catch (error) {
+            console.error('Error al buscar módulo relacionado:', error);
+          }
+        } else {
+          console.log('⚠️ No hay relación para esta opción, se usará el módulo actual de los filtros');
+          // Si no hay relación, usar el módulo seleccionado en los filtros
+          const moduloActual = modulos.find(m => String(m.modulos_id) === modulo);
+          if (moduloActual) {
+            idEmpresaSistemaModulo = moduloActual.id_empresa_sistema_modulo;
+            moduloRelacionado = moduloActual;
+          }
+        }
+        
+        // 3. Preparar datos para el formulario
+        const opcionConRelacion = {
+          ...opcion,
+          id_empresa_sistema_modulo: idEmpresaSistemaModulo,
+          nombre_alias: relacion?.nombreAlias || opcion.nombre,
+          ruta: relacion?.ruta || "",
+          moduloNombre: moduloRelacionado?.nombre || "No asignado"
+        };
+        
+        console.log('Opción con relación completa:', opcionConRelacion);
+        
+        setCurrentOpcion(opcionConRelacion);
+        setOpenAsignacionManager(true);
+      } catch (error) {
+        console.error('Error al buscar relación:', error);
+        // Si hay error, abrir el formulario sin datos de asignación
+        setCurrentOpcion(opcion);
+        setOpenAsignacionManager(true);
+      }
+    };
+    
+    buscarRelacion();
   };
 
   const handleCloseManager = () => {
     setOpenManager(false);
-    setOpcionEditando(null);
+    setCurrentOpcion(null);
+  };
+
+  const handleOpenAsignacionManager = () => {
+    // Obtener TODOS los módulos disponibles para el formulario de asignación
+    const modulosParaAsignacion = async () => {
+      if (!sistema) return [];
+      
+      try {
+        const relacionesModulos = await getEmpresaSistemaModulos(1, 1000);
+        const todosModulos = await getModulos(1, 1000);
+        
+        const modulosDisponibles = todosModulos.data.filter((m: any) =>
+          relacionesModulos.data.some(
+            (rel: any) =>
+              rel.idSistema === Number(sistema) &&
+              rel.idModulo === m.modulos_id &&
+              rel.estado === 'ACTIVO'
+          )
+        ).map((m: any) =>({
+          ...m,
+          id_empresa_sistema_modulo: relacionesModulos.data.find(
+            (rel: any) =>
+              rel.idSistema === Number(sistema) &&
+              rel.idModulo === m.modulos_id &&
+              rel.estado === 'ACTIVO'
+          )?.idEmpresaSistemaModulo
+        }));
+        
+        console.log('Módulos para asignación:', modulosDisponibles);
+        return modulosDisponibles;
+      } catch (error) {
+        console.error('Error al cargar módulos para asignación:', error);
+        return [];
+      }
+    };
+
+    // Abrir el modal y cargar los módulos disponibles
+    modulosParaAsignacion().then(modulosDisponibles => {
+      setModulosParaAsignacion(modulosDisponibles);
+      
+      // Obtener el módulo actual para preseleccionar
+      const moduloActual = modulos.find(m => String(m.modulos_id) === modulo);
+      const moduloPreseleccionado = moduloActual?.id_empresa_sistema_modulo;
+      
+      console.log('🔍 Módulo actual:', moduloActual);
+      console.log('🔍 Módulo preseleccionado:', moduloPreseleccionado);
+      
+      setOpenAsignacionManager(true);
+    });
+  };
+
+  const handleCloseAsignacionManager = () => {
+    setOpenAsignacionManager(false);
+    setCurrentOpcion(null);
+  };
+
+  const handleCreateAsignacion = async (data: any) => {
+    try {
+      const esEdicion = opcionEditando && opcionEditando.idOpcion;
+      
+      if (esEdicion) {
+        // MODO EDICIÓN: Actualizar opción y relación existente
+        console.log('🔄 Modo edición - Actualizando opción y relación');
+        
+        // 1. Actualizar la opción
+        const opcionData = {
+          nombre: data.nombre,
+          descripcion: data.descripcion || "",
+          icono: data.icono || "box",
+          es_activo: data.es_activo
+        };
+        
+        await updateOpcion(opcionEditando.idOpcion, opcionData);
+        console.log('Opción actualizada');
+        
+        // 2. Buscar y actualizar la relación existente
+        const responseRelaciones = await getEmpresaModuloOpciones(1, 1000);
+        const relaciones = responseRelaciones.data || [];
+        const relacionExistente = relaciones.find((rel: EmpresaModuloOpcion) => 
+          rel.idOpcion === opcionEditando.idOpcion
+        );
+        
+        if (relacionExistente) {
+          // Actualizar relación existente usando el servicio
+          const updateData = {
+            id_empresa_sistema_modulo: data.id_empresa_sistema_modulo,
+            nombre_alias: data.nombre_alias || data.nombre,
+            ruta: data.ruta || ""
+          };
+          
+          console.log('🔄 Actualizando relación con:', updateData);
+          await updateEmpresaModuloOpcion(relacionExistente.idEmpresaModuloOpcion, updateData);
+          console.log('Relación actualizada');
+        }
+        
+        toast({ 
+          title: "Opción y asignación actualizadas correctamente",
+          description: "La opción y su asignación han sido actualizadas."
+        });
+        
+      } else {
+        // MODO CREACIÓN: Crear nueva opción y relación
+        console.log('➕ Modo creación - Creando opción y relación');
+        
+        // 1. Crear la opción primero
+        const opcionData = {
+          nombre: data.nombre,
+          descripcion: data.descripcion || "",
+          icono: data.icono || "box",
+          es_activo: data.es_activo
+        };
+        
+        const nuevaOpcion = await createOpcion(opcionData);
+        console.log('Opción creada:', nuevaOpcion);
+        
+        // 2. Crear la relación empresa-módulo-opción usando el servicio
+        const relacionData = {
+          id_empresa_sistema_modulo: data.id_empresa_sistema_modulo,
+          id_opcion: (nuevaOpcion as any)?.data?.id_opcion || (nuevaOpcion as any)?.id_opcion,
+          nombre_alias: data.nombre_alias || data.nombre,
+          ruta: data.ruta || ""
+        };
+        
+        console.log('➕ Creando relación empresa-módulo-opción con:', relacionData);
+        
+        const nuevaRelacion = await createEmpresaModuloOpcion(relacionData);
+        console.log('Relación creada:', nuevaRelacion);
+        
+        toast({ 
+          title: "Opción y asignación creadas correctamente",
+          description: "La opción se ha creado y asignado al módulo correctamente."
+        });
+      }
+      
+      // 3. Actualizar estado
+      setOpenAsignacionManager(false);
+      setCurrentOpcion(null);
+      
+      const res = await getOpciones(1, 1000);
+      const opcionesMapeadas = (res.data || []).map((op: any) =>({
+        idOpcion: op.id_opcion,
+        nombre: op.nombre,
+        descripcion: op.descripcion,
+        icono: op.icono,
+        esActivo: op.es_activo,
+        createdAt: op.created_at,
+        updatedAt: op.updated_at
+      }));
+      setTodasLasOpciones(opcionesMapeadas);
+      
+    } catch (error) {
+      console.error('Error detallado:', {
+        error,
+        message: error instanceof Error ? error.message : 'Error desconocido',
+        stack: error instanceof Error ? error.stack : undefined
+      });
+      
+      toast({ 
+        title: "Error al guardar opción y asignación",
+        description: error instanceof Error ? error.message : "Ocurrió un error inesperado",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleDelete = async (id: number) => {
-  if (!confirm("¿Eliminar opción?")) return;
+    if (!confirm("¿Eliminar opción?")) return;
 
-  try {
-    // 1️⃣ Eliminar relaciones primero
-    if (empresa && sistema && modulo) {
-      const relacionesModulos = await getEmpresaSistemaModulos(1, 1000);
-      const relacionModulo = relacionesModulos.data.find(
-        (rel) =>
-          rel.idEmpresa === Number(empresa) &&
-          rel.idSistema === Number(sistema) &&
-          rel.idModulo === Number(modulo) &&
-          rel.estado === "ACTIVO"
-      );
-
-      if (relacionModulo) {
-        const relaciones = await getEmpresaModuloOpciones(
-          1,
-          1000,
-          relacionModulo.idEmpresaSistemaModulo
+    try {
+      // 1️⃣ Eliminar relaciones primero
+      if (empresa && sistema && modulo) {
+        const relacionesModulos = await getEmpresaSistemaModulos(1, 1000);
+        const relacionModulo = relacionesModulos.data.find(
+          (rel) =>
+            rel.idEmpresa === Number(empresa) &&
+            rel.idSistema === Number(sistema) &&
+            rel.idModulo === Number(modulo) &&
+            rel.estado === "ACTIVO"
         );
 
-        const relacionesDeEstaOpcion = relaciones.data.filter(
-          (r: any) => r.idOpcion === id
-        );
-
-        for (const rel of relacionesDeEstaOpcion) {
-          await fetch(
-            `/api/proxy?service=config&path=empresa-modulo-opcion/${rel.idEmpresaModuloOpcion}`,
-            { method: "DELETE", credentials: "include" }
+        if (relacionModulo) {
+          const relaciones = await getEmpresaModuloOpciones(
+            1,
+            1000,
+            relacionModulo.idEmpresaSistemaModulo
           );
+
+          const relacionesDeEstaOpcion = relaciones.data.filter(
+            (r: any) => r.idOpcion === id
+          );
+
+          for (const rel of relacionesDeEstaOpcion) {
+            await deleteEmpresaModuloOpcion(rel.idEmpresaModuloOpcion);
+          }
         }
       }
+
+      // 2️⃣ Eliminar la opción
+      await deleteOpcion(id);
+
+      toast({ title: "Opción eliminada correctamente" });
+
+      // 3️⃣ Actualizar estado local
+      setTodasLasOpciones((prev) => prev.filter((o) => o.idOpcion !== id));
+      setOpciones((prev) => prev.filter((o) => o.idOpcion !== id));
+    } catch (error) {
+      toast({
+        title: "Error al eliminar",
+        description:
+          error instanceof Error ? error.message : "Error inesperado",
+        variant: "destructive",
+      });
     }
-
-    // 2️⃣ Eliminar la opción
-    await deleteOpcion(id);
-
-    toast({ title: "Opción eliminada correctamente" });
-
-    // 3️⃣ Actualizar estado local
-    setTodasLasOpciones((prev) => prev.filter((o) => o.idOpcion !== id));
-    setOpciones((prev) => prev.filter((o) => o.idOpcion !== id));
-  } catch (error) {
-    toast({
-      title: "Error al eliminar",
-      description:
-        error instanceof Error ? error.message : "Error inesperado",
-      variant: "destructive",
-    });
-  }
-};
+  };
 
   // Procesamiento de las opciones
   const opcionesProcesadas = (() => {
@@ -386,11 +581,11 @@ const handleCreate = async (data: any, id?: number) => {
             />
           </div>
           <Button 
-            onClick={() => setOpenManager(true)} 
-            className="bg-blue-900 hover:bg-[#10174B]"
-            disabled={!modulo}
+            onClick={handleOpenAsignacionManager} 
+            className="bg-[#424d92] hover:bg-[#313A71] text-white cursor-pointer"
+            disabled={!empresa || !sistema}
           >
-            <Plus className="mr-2 h-4 w-4" /> Agregar Opción
+            <Plus className="mr-2 h-4 w-4" /> Crear y Asignar
           </Button>
         </div>
       </div>
@@ -453,13 +648,14 @@ const handleCreate = async (data: any, id?: number) => {
           )}
         </div>
       </div>
-      {/* MODAL */}
-      <OpcionManager
-        open={openManager}
-        onClose={handleCloseManager}
-        onSubmit={handleCreate}
-        sistemaId={sistema}
-        opcion={opcionEditando}
+      {/* MODAL ASIGNACIÓN */}
+      <OpcionAsignacionManager
+        open={openAsignacionManager}
+        onClose={handleCloseAsignacionManager}
+        onSubmit={handleCreateAsignacion}
+        modulosDisponibles={modulosParaAsignacion}
+        opcionEditando={opcionEditando}
+        moduloPreseleccionado={(opcionEditando as any)?.id_empresa_sistema_modulo || modulos.find(m => String(m.modulos_id) === modulo)?.id_empresa_sistema_modulo}
       />
     </div>
   );

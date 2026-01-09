@@ -26,6 +26,8 @@ import { useAlert } from "@/contexts/AlertContext"
 // Componentes personalizados
 import EntityForm from "@/components/form/EntityForm"
 import FormFieldWrapper from "@/components/form/FormFieldWrapper"
+import { Checkbox } from "@mui/material"
+
 
 // Componentes para carga de archivos
 import {
@@ -248,8 +250,8 @@ export default function EmpresasForm({ empresa, onSuccess, closeModal }: Empresa
     return (
         <DialogContent className="md:min-w-[700px] max-h-[90vh] overflow-y-auto">
             <EntityForm<EmpresaFormValues>
-                title={isEditing ? "Editar empresa" : "Registrar empresa"}
-                titleClassName="text-xl font-semibold text-center text-[#0C4A6E] mb-6"
+                title={isEditing ? "Editar Empresa" : "Registrar empresa"}
+                titleClassName=""
                 form={form}
                 onSubmit={onSubmit}
                 isEditing={isEditing}
@@ -335,66 +337,18 @@ export default function EmpresasForm({ empresa, onSuccess, closeModal }: Empresa
                                 label="Activo"
                                 error={form.formState.errors?.es_activa?.message as string}
                             >
-                                {(field: any) => (
-                                    <Switch
-                                        checked={field.value}
-                                        onCheckedChange={field.onChange}
-                                        className="mt-1"
+                                <div>
+                                    <Checkbox
+                                        checked={form.watch("es_activa")?? true}
+                                        onChange={(event: any) =>
+                                            form.setValue("es_activa", event.target.checked)
+                                        }
                                     />
-                                )}
+                                </div>
                             </FormFieldWrapper>
                         </div>
                     </div>
-                    {/* File-input con preview de imagen, nombre y peso */}
-                    {/* <FormFieldWrapper
-                        name="files"
-                        control={form.control}
-                        label="Logo de la empresa"
-                        error={form.formState.errors?.files?.message as string}
-                    >
-                        {(field: any) => (
-                            <FileUpload
-                                value={field.value}
-                                onValueChange={field.onChange}
-                                accept="image/*" // Solo permite archivos de imagen
-                                maxFiles={1} // Máximo un archivo
-                                maxSize={5 * 1024 * 1024} // Tamaño máximo de 5MB
-                                multiple={false} // No permitir múltiples archivos
-                                onFileReject={(_, message) => {
-                                    // Manejar errores de carga de archivos
-                                    form.setError("files", { message })
-                                }}
-                            >
-                                {(!field.value || field.value.length === 0) && (
-                                    <FileUploadDropzone className="flex-row flex-wrap border-dotted text-center p-6">
-                                        <CloudUpload className="size-4" />
-                                            Arrastra y suelta la imagen aquí, o haz clic para seleccionar
-                                    </FileUploadDropzone>
-                                )}
-                                
-                                <FileUploadList>
-                                    {(field.value || []).map((file: File, index: number) => (
-                                        <FileUploadItem key={index} value={file}>
-                                            <FileUploadItemPreview />                                            
-                                            <FileUploadItemMetadata />                                            
-                                            <FileUploadItemDelete asChild>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="size-7 hover:bg-red-50 hover:text-red-600"
-                                                    title="Eliminar archivo"
-                                                >
-                                                    <X className="size-4" />
-                                                    <span className="sr-only">Eliminar</span>
-                                                </Button>
-                                            </FileUploadItemDelete>
-                                        </FileUploadItem>
-                                    ))}
-                                </FileUploadList>
-                            </FileUpload>
-                        )}
-                    </FormFieldWrapper> */}
-                    {/* File-input con solo preview de imagen */}
+                    {/* Logo de la empresa */}
                     <FormFieldWrapper
                         name="files"
                         control={form.control}
@@ -405,12 +359,11 @@ export default function EmpresasForm({ empresa, onSuccess, closeModal }: Empresa
                             <FileUpload
                                 value={field.value}
                                 onValueChange={field.onChange}
-                                accept="image/*" // Solo permite archivos de imagen
-                                maxFiles={1} // Máximo un archivo
-                                maxSize={5 * 1024 * 1024} // Tamaño máximo de 5MB
-                                multiple={false} // No permitir múltiples archivos
+                                accept="image/*"
+                                maxFiles={1}
+                                maxSize={5 * 1024 * 1024}
+                                multiple={false}
                                 onFileReject={(_, message) => {
-                                    // Manejar errores de carga de archivos
                                     form.setError("files", { message })
                                 }}
                             >

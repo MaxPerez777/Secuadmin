@@ -20,7 +20,8 @@ export async function getDetallesUsuario(
             throw new Error(`Error al obtener los detalles de usuario: ${response.status}`);
         }
 
-        return await response.json();
+        const data = await response.json();
+        return data;
     } catch (error) {
         console.error('Error en getDetallesUsuario:', error);
         return {
@@ -56,7 +57,7 @@ export async function getDetalleUsuarioById(id: number): Promise<DetalleUsuario 
     }
 }
 
-export async function createDetalleUsuario(detalleData: Omit<DetalleUsuario, 'id' | 'created_at' | 'updated_at'>): Promise<DetalleUsuario> {
+export async function createDetalleUsuario(detalleData: Omit<DetalleUsuario, 'id' | 'createdAt' | 'updatedAt'>): Promise<DetalleUsuario> {
     try {
         const response = await fetch(`/api/proxy?service=auth&path=detalle-usuario`, {
             method: 'POST',

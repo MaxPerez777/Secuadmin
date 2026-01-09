@@ -38,31 +38,69 @@ export function usePermissions() {
         setLoading(true);
         setError(null);
 
-        // Obtener permisos del usuario
-        const permisosResponse = await getUsuarioOpciones(user.id);
+        // Obtener el detalle del usuario actual
+        const { getDetallesUsuario } = await import('@/services/apiDetalleUsuario');
+        const detallesResponse = await getDetallesUsuario();
+        const detalleUsuario = detallesResponse.data?.find(d => 
+          d.idUsuario === user.id && d.estado === true
+        );
+
+        if (!detalleUsuario?.id) {
+          console.error('No se encontró detalle activo del usuario');
+          setLoading(false);
+          return;
+        }
+
+        // Obtener permisos del usuario usando el id del detalle (no el id del usuario)
+        const permisosResponse = await getUsuarioOpciones(detalleUsuario.id);
         
-        // Mapear permisos por módulo de forma simplificada
+        // Obtener las opciones con información de módulos usando el endpoint existente
+        const opcionesResponse = await fetch('/api/proxy?service=config&path=empresa-modulo-opcion&limit=1000', {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+          },
+        });
+        
+        if (!opcionesResponse.ok) {
+          console.error('Error obteniendo opciones:', opcionesResponse.status);
+          setLoading(false);
+          return;
+        }
+        
+        const opcionesData = await opcionesResponse.json();
+        
+        console.log('🔍 Respuesta completa de opciones:', opcionesData);
+        console.log('🔍 Estructura de opcionesData.data:', opcionesData.data);
+        
+        // Crear mapa de idEmpresaModuloOpcion -> nombreModulo
+        const opcionToModuloMap = new Map<number, string>();
+        
+        opcionesData.data?.forEach((opcion: any) => {
+          console.log('🔍 Estructura de una opción:', opcion);
+          console.log('🔍 ¿Tiene empresaSistemaModulo?', !!opcion.empresaSistemaModulo);
+          console.log('🔍 ¿Tiene modulo?', !!opcion.empresaSistemaModulo?.modulo);
+          console.log('🔍 Nombre del modulo:', opcion.empresaSistemaModulo?.modulo?.nombre);
+          
+          if (opcion.empresaSistemaModulo?.modulo?.nombre) {
+            opcionToModuloMap.set(opcion.idEmpresaModuloOpcion, opcion.empresaSistemaModulo.modulo.nombre);
+          }
+        });
+        
+        // Mapear permisos por módulo usando la información de la API
         const modulePermissions: ModulePermission = {};
 
         permisosResponse.data?.forEach((permiso: any) => {
           const opcionId = permiso.idEmpresaModuloOpcion;
           
-          // Mapeo directo basado en IDs conocidos
-          let moduleName = '';
+          // Obtener nombre del módulo desde el mapa
+          const moduleName = opcionToModuloMap.get(opcionId);
           
-          // Mapeo de opciones a módulos (basado en IDs conocidos)
-          if (opcionId >= 35 && opcionId <= 40) {
-            moduleName = 'Empresas';
-          } else if (opcionId >= 41 && opcionId <= 45) {
-            moduleName = 'Usuarios';
-          } else if (opcionId >= 46 && opcionId <= 50) {
-            moduleName = 'Sistemas';
-          } else if (opcionId >= 51 && opcionId <= 55) {
-            moduleName = 'Módulos';
-          } else if (opcionId >= 56 && opcionId <= 60) {
-            moduleName = 'Opciones';
-          } else if (opcionId >= 61 && opcionId <= 65) {
-            moduleName = 'Configuraciones';
+          if (!moduleName) {
+            console.warn(`No se encontró módulo para idEmpresaModuloOpcion: ${opcionId}`);
+            console.log('Opciones disponibles:', Array.from(opcionToModuloMap.keys()));
+            console.log('Permisos del usuario:', permisosResponse.data?.map((p: any) => p.idEmpresaModuloOpcion));
+            return;
           }
 
           if (moduleName && permiso.puedeVer) {
@@ -89,7 +127,7 @@ export function usePermissions() {
     };
 
     fetchPermissions();
-  }, [user?.id, user?.es_super_admin]); // Solo depende del ID y si es superadmin
+  }, [user?.id, user?.es_super_admin]);
 
   const hasPermission = useCallback((moduleName: string, permissionType: keyof Permission = 'puedeVer'): boolean => {
     if (!user) return false;

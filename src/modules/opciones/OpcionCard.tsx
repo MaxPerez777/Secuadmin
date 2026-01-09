@@ -7,7 +7,7 @@ import {
   Box,
   Home,
   Users,
-  Settings,
+  Settings
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -41,7 +41,8 @@ export const OpcionCard = ({ opcion, onEdit, onDelete }: Props) => {
     >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="absolute top-2 right-2 text-gray-400">
+          <button className="absolute top-2 right-2 rounded-full bg-gray-200 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black cursor-pointer z-10}"
+            onClick={(e) => e.stopPropagation()}>
             <MoreVertical className="h-4 w-4" />
           </button>
         </DropdownMenuTrigger>

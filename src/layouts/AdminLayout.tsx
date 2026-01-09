@@ -2,8 +2,10 @@ import Navbar from "@/app/navbar"
 import Footer from "@/app/footer"
 import { AlertProvider } from "@/contexts/AlertContext"
 import { CompanyProvider } from "@/contexts/CompanyContext"
+import { PermissionProvider } from "@/contexts/PermissionContext"
 import { Toaster } from "sonner"
 import { getEmpresas } from "@/services/apiEmpresa"
+import { getDetallesByUsuarioId, getDetallesByUsuarioEmpresaId } from "@/services/apiDetalleUsuario"
 import { useState, useCallback, useEffect } from "react"
 import { useCompany } from "@/contexts/CompanyContext";
 import { usePathname } from 'next/navigation';
@@ -21,6 +23,8 @@ function AdminLayoutContent({ children, moduleName }: AdminLayoutProps) {
   const [empresas, setEmpresas] = useState<{ value: string; label: string }[]>([]);
   const [empresasData, setEmpresasData] = useState<Empresa[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [userId, setUserId] = useState<number | null>(null);
+  const [userIdLoading, setUserIdLoading] = useState<boolean>(true);
   const pathname = usePathname() || '';
   const isUserPage = pathname?.startsWith('/usuario') || false;
   const isPermissionPage = pathname?.startsWith('/permisos') || false;
@@ -50,6 +54,40 @@ function AdminLayoutContent({ children, moduleName }: AdminLayoutProps) {
       id_empresa: user.id_empresa
     } : {})
   } as any : null;
+
+  // Cargar el userId del detalle de usuario
+  useEffect(() => {
+    const fetchUserId = async () => {
+      if (!user) {
+        setUserIdLoading(false);
+        return;
+      }
+
+      try {
+        setUserIdLoading(true);
+        
+        if (user.tipo_usuario === 'regular') {
+          const detalles = await getDetallesByUsuarioId(user.id);
+          const detalleActivo = detalles.find(d => d.estado);
+          if (detalleActivo) {
+            setUserId(detalleActivo.id);
+          }
+        } else if (user.tipo_usuario === 'company') {
+          const detalles = await getDetallesByUsuarioEmpresaId(user.id);
+          const detalleActivo = detalles.find(d => d.estado);
+          if (detalleActivo) {
+            setUserId(detalleActivo.id);
+          }
+        }
+      } catch (error) {
+        console.error('Error cargando userId:', error);
+      } finally {
+        setUserIdLoading(false);
+      }
+    };
+
+    fetchUserId();
+  }, [user]);
 
   const loadEmpresas = useCallback(async () => {
     try {
@@ -142,20 +180,74 @@ function AdminLayoutContent({ children, moduleName }: AdminLayoutProps) {
   );
 }
 
-export default function AdminLayout({ children, moduleName }: AdminLayoutProps) {
+function AdminLayoutWithProviders({ children, moduleName, userId }: AdminLayoutProps & { userId: number | null }) {
   return (
     <CompanyProvider>
       <AlertProvider>
-        <div className="min-h-screen bg-gray-50 flex flex-col">
-          <Navbar />
-          <main className="flex flex-1 flex-col gap-3 p-3 md:p-17 bg-white">
-            {}
-            {children}
-          </main>
-          <Footer />
-        </div>
-        <Toaster position="bottom-center" richColors />
+        <PermissionProvider userId={userId ?? undefined}>
+          <div className="min-h-screen bg-gray-50 flex flex-col">
+            <Navbar />
+            <main className="flex flex-1 flex-col gap-3 p-3 md:p-17 bg-white">
+              <AdminLayoutContent moduleName={moduleName}>
+                {children}
+              </AdminLayoutContent>
+            </main>
+            <Footer />
+          </div>
+          <Toaster position="bottom-center" richColors />
+        </PermissionProvider>
       </AlertProvider>
     </CompanyProvider>
   );
+}
+
+export default function AdminLayout({ children, moduleName }: AdminLayoutProps) {
+  const { user } = useAuth();
+  const [userIdLoading, setUserIdLoading] = useState<boolean>(true);
+  const [userId, setUserId] = useState<number | null>(null);
+
+  // Cargar el userId del detalle de usuario
+  useEffect(() => {
+    const fetchUserId = async () => {
+      if (!user) {
+        setUserIdLoading(false);
+        return;
+      }
+
+      try {
+        setUserIdLoading(true);
+        
+        if (user.tipo_usuario === 'regular') {
+          const detalles = await getDetallesByUsuarioId(user.id);
+          const detalleActivo = detalles.find(d => d.estado);
+          if (detalleActivo) {
+            setUserId(detalleActivo.id);
+          }
+        } else if (user.tipo_usuario === 'company') {
+          const detalles = await getDetallesByUsuarioEmpresaId(user.id);
+          const detalleActivo = detalles.find(d => d.estado);
+          if (detalleActivo) {
+            setUserId(detalleActivo.id);
+          }
+        }
+      } catch (error) {
+        console.error('Error cargando userId:', error);
+      } finally {
+        setUserIdLoading(false);
+      }
+    };
+
+    fetchUserId();
+  }, [user]);
+
+  // Mostrar loader mientras se carga el userId
+  if (userIdLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
+
+  return <AdminLayoutWithProviders moduleName={moduleName} userId={userId}>{children}</AdminLayoutWithProviders>;
 }

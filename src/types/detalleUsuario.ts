@@ -1,11 +1,15 @@
 export interface DetalleUsuario {
     id: number;
-    id_usuario: number;
-    id_usuario_empresa: number;
-    fecha_inicio: string | Date;
-    fecha_fin?: string | Date | null;
+    idUsuario: number;
+    idUsuarioEmpresa: number | null;
+    fechaInicio: string | Date;
+    fechaFin?: string | Date | null;
     estado: boolean;
-    created_at: string | Date;
-    updated_at: string | Date;
+    createdAt: string | Date;
+    updatedAt: string | Date;
+    usuario?: {
+        idUsuario: number;
+        username: string;
+    };
 }
 

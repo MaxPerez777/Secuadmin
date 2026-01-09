@@ -402,7 +402,7 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                             <div className="flex items-center gap-2 mt-2">
                                 <Checkbox
                                     checked={form.watch("esActivo") ?? true}
-                                    onChange={(event) =>
+                                    onChange={(event: any) =>
                                         form.setValue("esActivo", event.target.checked)
                                     }
                                 />

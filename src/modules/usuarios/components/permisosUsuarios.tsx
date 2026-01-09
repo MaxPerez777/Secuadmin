@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useAlert } from '@/contexts/AlertContext';
 import { getUsuarioOpciones, createUsuarioOpcion, updateUsuarioOpcion } from '@/services/apiUsuarioOpciones';
 import { getEmpresaModuloOpciones } from '@/services/apiEmpresaModuloOpcion';
@@ -45,11 +45,6 @@ interface PermisosFormProps {
     onCancel?: () => void;
 }
 
-interface idEmpresaModuloOpcion {
-    id: number;
-    idOpcion: number;
-}
-
 export default function PermisosForm({ idUsuario, idSistema, usuario, onPermisosActualizados, onCancel }: PermisosFormProps) {
     const { showAlert } = useAlert();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,16 +54,35 @@ export default function PermisosForm({ idUsuario, idSistema, usuario, onPermisos
     const [terminoBusqueda, setTerminoBusqueda] = useState('');
     const [opcionesDelSistema, setOpcionesDelSistema] = useState<OpcionConModulo[]>([]);
     const [modulos, setModulos] = useState<Modulo[]>([]);
+    const [empresaOpciones, setEmpresaOpciones] = useState<EmpresaModuloOpcion[]>([]);
 
-    const permisosIniciales: Record<number, PermisoSchema> = {};
-    const [ empresaOpciones, setEmpresaOpciones ] = useState<EmpresaModuloOpcion[]>([]);
+    // Validación inicial de usuario
+    useEffect(() => {
+        if (!usuario) {
+            showAlert('error', 'Error', 'No se proporcionó información del usuario');
+            onCancel?.();
+            return;
+        }
+
+        if (!usuario.estaActivo) {
+            showAlert('error', 'Usuario Inactivo', 'El usuario no está activo y no puede recibir permisos');
+            onCancel?.();
+            return;
+        }
+
+        if (!idUsuario || !idSistema) {
+            showAlert('error', 'Error', 'Faltan datos requeridos para la gestión de permisos');
+            onCancel?.();
+            return;
+        }
+    }, [usuario, idUsuario, idSistema, showAlert, onCancel]);
 
     // Cargar módulos del sistema y sus opciones
     useEffect(() => {
         const fetchData = async () => {
             try {
-
                 setLoadingModulos(true);
+                
                 // Cargar todos los módulos disponibles
                 const modulosResponse = await getModulos(1, 1000);
                 setModulos(modulosResponse.data || []);
@@ -81,17 +95,36 @@ export default function PermisosForm({ idUsuario, idSistema, usuario, onPermisos
                 setEmpresaOpciones(empresaOpcionesData.data || []); 
                 
                 // Cargar permisos existentes del usuario
-                const permisosResponse = await getUsuarioOpciones(idUsuario);
+                // Primero necesitamos obtener el detalle del usuario para obtener su ID
+                const detallesResponse = await getDetallesUsuario(1, 1000);
+                
+                // Buscar el detalle del usuario - usar el campo correcto
+                const detalleUsuario = detallesResponse.data?.find((d: any) => {
+                    // Usar el campo correcto según la estructura
+                    const coincideUsuario = d.idUsuario === idUsuario;
+                    const coincideEstado = d.estado === true || d.estado === 1 || d.estado === 'true';
+                    
+                    return coincideUsuario && coincideEstado;
+                });
+                
+                if (!detalleUsuario) {
+                    console.warn('No se encontró detalle activo para el usuario:', idUsuario);
+                    setPermisosExistentes({});
+                    setPermisosActuales({});
+                    return;
+                }
+
+                const permisosResponse = await getUsuarioOpciones(detalleUsuario.id);
                 const permisosMap: Record<number, UsuarioOpcion> = {};
                 const formValues: Record<number, PermisoSchema> = {};
 
                 permisosResponse.data?.forEach((permiso: any) => {
-                    // Verificar si el permiso pertenece a alguna opción de nuestros módulos
-                    const opcionId = permiso.idEmpresaModuloOpcion;
+                    // Usar directamente el idEmpresaModuloOpcion como clave
+                    const empresaModuloOpcionId = permiso.idEmpresaModuloOpcion;
 
-                    if (opcionId) {
-                        permisosMap[opcionId] = permiso;
-                        permisosIniciales[opcionId] = {
+                    if (empresaModuloOpcionId) {
+                        permisosMap[empresaModuloOpcionId] = permiso;
+                        formValues[empresaModuloOpcionId] = {
                             ver: Boolean(permiso.puedeVer),
                             crear: Boolean(permiso.puedeCrear),
                             editar: Boolean(permiso.puedeEditar),
@@ -101,26 +134,36 @@ export default function PermisosForm({ idUsuario, idSistema, usuario, onPermisos
                 });
 
                 setPermisosExistentes(permisosMap);
-                setPermisosActuales(permisosIniciales);
-            } catch (error) {
+                setPermisosActuales(formValues);
+            } catch (error: any) {
                 console.error('Error cargando datos:', error);
-                showAlert('error', 'Error', 'Error al cargar los datos de permisos');
+                
+                // Manejo específico de errores de carga
+                if (error.response?.status === 403) {
+                    showAlert('error', 'Sin Permisos', 'No tienes permisos para ver los permisos de este usuario');
+                } else if (error.response?.status === 404) {
+                    showAlert('error', 'No Encontrado', 'El usuario o sistema no existe');
+                } else {
+                    showAlert('error', 'Error', 'Error al cargar los datos de permisos');
+                }
             } finally {
                 setLoadingModulos(false);
             }
         };
-        fetchData();
-    }, [idUsuario, idSistema, showAlert ]);
+        
+        if (idUsuario && idSistema) {
+            fetchData();
+        }
+    }, [idUsuario, idSistema, showAlert]);
 
-    // Agrupar opciones por módulo para renderizado (sin useMemo complejo)
+    // Agrupar opciones por módulo para renderizado
     const getPermisosAgrupados = () => {
         const modulosMap = new Map<number, PermisoConAsignacion[]>();
         
         opcionesDelSistema.forEach((opcion) => {
-            const permisoExistente = permisosExistentes[opcion.idOpcion];
             const empresaOpcion = empresaOpciones?.find(eo => eo.idOpcion === opcion.idOpcion);
 
-            // Si no hay idOpción válido, no procesamos esta opción
+            // Validaciones de datos
             if (!opcion.idOpcion) {
                 console.warn('Opción sin idOpción válido:', opcion);
                 return;
@@ -130,12 +173,16 @@ export default function PermisosForm({ idUsuario, idSistema, usuario, onPermisos
                 console.warn('No se encontró empresaOpcion para idOpcion:', opcion.idOpcion);
                 return;
             }
+            
+            // Usar el idEmpresaModuloOpcion para buscar permisos existentes
+            const permisoExistente = permisosExistentes[empresaOpcion.idEmpresaModuloOpcion];
+            
             // Buscar el nombre real del módulo
             const moduloReal = modulos.find(m => m.modulos_id === opcion.idModulo);
             const nombreModulo = moduloReal?.nombre || `Módulo ${opcion.idModulo}`;
             
-            // Obtener permisos actuales directamente del estado
-            const permisosActualesOpcion = permisosActuales[opcion.idOpcion] || { 
+            // Obtener permisos actuales usando el idEmpresaModuloOpcion
+            const permisosActualesOpcion = permisosActuales[empresaOpcion.idEmpresaModuloOpcion] || { 
                 ver: false, 
                 crear: false, 
                 editar: false, 
@@ -143,12 +190,12 @@ export default function PermisosForm({ idUsuario, idSistema, usuario, onPermisos
             };
             
             const permisoConAsignacion: PermisoConAsignacion = {
-                idOpcion: opcion.idOpcion,
+                idOpcion: empresaOpcion.idEmpresaModuloOpcion,
                 nombre: opcion.nombre || `Opción ${opcion.idOpcion}`,
                 descripcion: opcion.descripcion || `Descripción de opción ${opcion.idOpcion}`,
                 idModulo: opcion.idModulo,
                 nombreModulo: nombreModulo,
-                permisos: { ...permisosActualesOpcion }, // Spread operator para copia simple
+                permisos: permisosActualesOpcion,
                 asignadoPor: permisoExistente ? 'Ronald Richards' : 'Sin asignar'
             };
             
@@ -188,17 +235,23 @@ export default function PermisosForm({ idUsuario, idSistema, usuario, onPermisos
     const onSubmit = async () => {
         setIsSubmitting(true);
         try {
-            // Obtener el detalle del usuario para obtener el idDetalleUsuario
+            // Validar que haya permisos para guardar
+            if (Object.keys(permisosActuales).length === 0) {
+                showAlert('warning', 'Sin Permisos', 'No hay permisos configurados para guardar');
+                return;
+            }
+
+            // Obtener el detalle del usuario
             const detallesResponse = await getDetallesUsuario(1, 1000);
-            let detalleUsuario = detallesResponse.data?.find((detalle: any) => detalle.id_usuario === idUsuario);
+            let detalleUsuario = detallesResponse.data?.find((detalle: any) => detalle.idUsuario === idUsuario);
             
             if (!detalleUsuario) {
                 // Crear un detalle de usuario automáticamente si no existe
                 const nuevoDetalle = {
-                    id_usuario: idUsuario,
-                    id_usuario_empresa: 0, // Valor temporal ya que el tipo lo requiere
-                    fecha_inicio: new Date().toISOString(),
-                    fecha_fin: null,
+                    idUsuario: idUsuario,
+                    idUsuarioEmpresa: usuario?.idUsuarioEmpresa || 0,
+                    fechaInicio: new Date().toISOString(),
+                    fechaFin: null,
                     estado: true
                 };
                 
@@ -221,13 +274,16 @@ export default function PermisosForm({ idUsuario, idSistema, usuario, onPermisos
             }
             
             // Procesar cada opción
+            let actualizados = 0;
+            let creados = 0;
+            
             for (const [opcionId, permisos] of Object.entries(permisosActuales)) {
-                const idOpcion = Number(opcionId);
-                const permisoExistente = permisosExistentes[idOpcion];
+                const idEmpresaModuloOpcion = Number(opcionId);
+                const permisoExistente = permisosExistentes[idEmpresaModuloOpcion];
 
                 const permisoData = {
-                    idDetalleUsuario: detalleUsuario.id, // Usar el ID del detalle de usuario
-                    idEmpresaModuloOpcion: idOpcion,
+                    idDetalleUsuario: detalleUsuario.id,
+                    idEmpresaModuloOpcion: idEmpresaModuloOpcion,
                     puedeVer: permisos.ver,
                     puedeCrear: permisos.crear,
                     puedeEditar: permisos.editar,
@@ -235,21 +291,44 @@ export default function PermisosForm({ idUsuario, idSistema, usuario, onPermisos
                     asignadoPor: 1, // TODO: Obtener del usuario logueado
                 };
 
-                if (permisoExistente) {
-                    // Actualizar permiso existente
-                    await updateUsuarioOpcion(detalleUsuario.id, idOpcion, permisoData);
-                } else {
-                    // Crear nuevo permiso
-                    await createUsuarioOpcion(permisoData);
+                try {
+                    if (permisoExistente) {
+                        // Actualizar permiso existente
+                        await updateUsuarioOpcion(detalleUsuario.id, idEmpresaModuloOpcion, permisoData);
+                        actualizados++;
+                    } else {
+                        // Crear nuevo permiso
+                        await createUsuarioOpcion(permisoData);
+                        creados++;
+                    }
+                } catch (error: any) {
+                    console.error(`Error procesando permiso para opción ${idEmpresaModuloOpcion}:`, error);
+                    // Continuar con otros permisos pero registrar el error
                 }
             }
             
-            showAlert('success', 'Éxito', 'Permisos actualizados correctamente');
+            showAlert('success', 'Éxito', `Permisos actualizados: ${actualizados} actualizados, ${creados} nuevos`);
             onPermisosActualizados?.();
             onCancel?.();
         } catch (error: any) {
             console.error('Error actualizando permisos:', error);
-            showAlert('error', 'Error', error.message || 'Error al actualizar permisos');
+            
+            // Manejo específico de errores
+            if (error.response?.status === 403) {
+                showAlert('error', 'Sin Permisos', 'No tienes permisos para gestionar usuarios');
+            } else if (error.response?.status === 409) {
+                showAlert('error', 'Conflicto', 'Los permisos ya fueron modificados por otro usuario');
+            } else if (error.response?.status === 404) {
+                showAlert('error', 'No Encontrado', 'El usuario o sistema no existe');
+            } else if (error.response?.status === 422) {
+                showAlert('error', 'Datos Inválidos', 'Los datos de permisos son inválidos');
+            } else if (error.message?.includes('detalle de usuario')) {
+                showAlert('error', 'Error de Usuario', 'No se pudo crear el detalle de usuario. Verifique que el usuario existente');
+            } else if (error.message?.includes('permiso')) {
+                showAlert('error', 'Error de Permisos', 'No se pudieron procesar los permisos. Intente nuevamente');
+            } else {
+                showAlert('error', 'Error', error.message || 'Error al actualizar permisos');
+            }
         } finally {
             setIsSubmitting(false);
         }
