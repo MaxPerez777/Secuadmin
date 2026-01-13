@@ -1,5 +1,5 @@
 export interface LoginCredentials {
-    correoElectronico: string;
+    email: string;
     password: string;
     captcha?: string;
 }

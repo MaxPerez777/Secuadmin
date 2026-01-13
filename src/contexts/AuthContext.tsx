@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, ReactNode, useState, useEffect } from 'react';
-import { useRouter } from 'next/router';  // Cambiado a Pages Router
+import { useRouter } from 'next/navigation';
 import { LoginResponse } from '@/types/LoginResponse';
 import { LoginCredentials } from '@/types/LoginCredentials';
 
@@ -131,12 +131,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user]);
 
-  const login = async ({ correoElectronico, password, captcha }: LoginCredentials): Promise<void> => {
+  const login = async ({ email, password, captcha }: LoginCredentials): Promise<void> => {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
 
-      const requestBody: any = { email: correoElectronico, password, captcha };
+      const requestBody: any = { email, password, captcha };
 
       const response = await fetch(`/api/proxy?service=auth&path=usuarios/login`, {
         method: 'POST',

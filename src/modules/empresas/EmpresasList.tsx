@@ -169,23 +169,34 @@ export default function EmpresasList() {
 
     const handleOpenRegisterModal = useCallback(() => {
         setEmpresaEdit(undefined);
-        // setProyectoDetalle(undefined);
-        setModalType("register");
-        setShowModalContainer(true);
-      
+
     }, [setShowModalContainer]);
 
     const handleConfirmDelete = async () => {
         if (empresaToDelete) {
             try {
+                // 1. Primero intentar eliminar la imagen (si existe)
+                if (empresaToDelete.logoUrl) {
+                    try {
+                        const imagenData = await searchImage(empresaToDelete.logoUrl);
+                        console.log('imagenData: ', imagenData.idImagen);
+
+                        if (typeof imagenData.idImagen === 'number') {
+                            console.log('Eliminando imagen primero...');
+                            await deleteImage(imagenData.idImagen);
+                            console.log('Imagen eliminada correctamente');
+                        }
+                    } catch (imageError) {
+                        console.warn('No se pudo eliminar la imagen (puede que ya no exista):', imageError);
+                        // Continuar con la eliminación de la empresa aunque falle la imagen
+                    }
+                }
+
+                // 2. Luego eliminar la empresa (esto es crítico)
+                console.log('Eliminando empresa:', empresaToDelete.idEmpresa);
                 await deleteEmpresa(empresaToDelete.idEmpresa);
                 showAlert('success', 'Éxito', 'Empresa eliminada exitosamente');
-                const imagenData = await searchImage(empresaToDelete.logoUrl)
-                console.log('imagenData: ', imagenData.idImagen)
-                if (typeof imagenData.idImagen === 'number') {
-                    console.log('funcion de eliminacion llamada')
-                    await deleteImage(imagenData.idImagen);
-                }
+
                 refreshList();
             } catch (error) {
                 console.error('Error al eliminar empresa:', error);
@@ -202,7 +213,7 @@ export default function EmpresasList() {
         // setProyectoDetalle(undefined);
         setModalType("edit");
         setShowModalContainer(true);
-       
+
     }, [setShowModalContainer]);
 
     const onEdit = handleOpenEditModal;
@@ -232,43 +243,61 @@ export default function EmpresasList() {
         <>
             <AdminCardLayout>
                 <AdminCardLayout.Title>
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-xl font-semibold text-navy">Listado de Empresas</h2>
-                        {/* Barra de búsqueda centrada */}
-                        <div className="flex-1 mx-4 max-w-md">
-                            <div className="relative">
-                                <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                    </svg>
+                    <h2 className="text-2xl font-bold text-navy">Listado de Empresas</h2>
+                    <p className="text-sm text-gray-600">Administración de empresas de la plataforma</p>
+                </AdminCardLayout.Title>
+                <AdminCardLayout.Header className="flex-col">
+                    <div className="p-1">
+                        <div className="flex items-center gap-4 w-full">
+                            {/* Espacio vacío a la izquierda */}
+                            <div className="w-full md:w-auto">
+                                <label className="block text-sm font-medium text-gray-700 mb-6">
+
+                                </label>
+                            </div>
+                            
+                            {/* Barra de búsqueda y Botón - ahora a la derecha */}
+                            <div className="flex flex-col md:flex-row items-center gap-4 w-full">
+                                {/* Barra de búsqueda */}
+                                <div className="w-full md:flex-1">
+                                    <div className="relative w-full max-w-md mx-auto">
+                                        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
+                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                            </svg>
+                                        </div>
+                                        <input
+                                            type="text"
+                                            placeholder="Buscar empresas..."
+                                            value={inputValue}
+                                            onChange={handleSearchChange}
+                                            autoComplete="off"
+                                            className="w-full pl-9 pr-4 py-2 text-sm border border-navy-200 focus:border-orange-500 rounded-md focus:outline-none focus:ring-amber-600 text-navy"
+                                        />
+                                    </div>
                                 </div>
-                                <input
-                                    type="text"
-                                    placeholder="Buscar empresas..."
-                                    value={inputValue}
-                                    onChange={handleSearchChange}
-                                    autoComplete="off"
-                                    name="search-companies-no-autocomplete"
-                                    // disabled={showModalContainer}
-                                    className="w-full pl-9 pr-4 py-1.5 text-sm border border-navy-200 focus:border-orange-500 rounded-md focus:outline-none focus:ring-amber-600 text-navy"
-                                />
+                                
+                                {/* Botón al final */}
+                                <div className="w-full md:w-auto">
+                                    <label className="block text-sm font-medium text-gray-700 mb-1 md:mb-1">
+
+                                    </label>
+                                    <Button
+                                        onClick={() => {
+                                            setEmpresaEdit(undefined);
+                                            setModalType("register");
+                                            setShowModalContainer(true);
+                                        }}
+                                        variant="default"
+                                        className="ml-auto bg-[#313A71] hover:bg-[#10174B] text-white whitespace-nowrap"
+                                    >
+                                        <Plus className="h-4 w-4" />
+                                        Registrar Empresa
+                                    </Button>
+                                </div>
                             </div>
                         </div>
-                        <Button
-                            onClick={() => {
-                                setEmpresaEdit(undefined); // Asegúrate de que no haya datos de edición
-                                setModalType("register"); // Establece el tipo de modal a "register"
-                                setShowModalContainer(true); // Muestra el modal
-                            }}
-                            variant="default"
-                            className="bg-[#313A71] hover:bg-[#10174B] text-white"
-                        >
-                        <Plus/> Registrar Empresa
-                        </Button>
                     </div>
-                </AdminCardLayout.Title>
-                <AdminCardLayout.Header>
-                    <div className="-mt-4"></div>
                 </AdminCardLayout.Header>
                 <AdminCardLayout.Content>
                     {isLoading ? (
@@ -313,7 +342,6 @@ export default function EmpresasList() {
                     />
                 ) : null}
             </ModalContainerComponent>
-            {/* <ModalContainer /> */}
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -337,4 +365,4 @@ export default function EmpresasList() {
             </AlertDialog>
         </>
     )
-}
+};

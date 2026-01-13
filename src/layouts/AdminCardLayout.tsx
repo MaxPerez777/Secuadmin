@@ -15,12 +15,16 @@ type SectionProps = {
 }
 
 function AdminCardLayoutRoot({ children, className }: SectionProps) {
-  return <Card className={className}>{children}</Card>
+  return (
+    <main className="flex flex-1 flex-col gap-2 p-2 md:p-6 bg-white">
+      <Card className={className}>{children}</Card>
+    </main>
+  )
 }
 
 function AdminCardHeader({ children }: SectionProps) {
   return (
-    <CardHeader className="flex flex-col gap-2">
+    <CardHeader className="flex flex-col gap-2 pt-2">
       {children}
     </CardHeader>
   )
@@ -31,7 +35,7 @@ function AdminCardTitle({ children }: SectionProps) {
 }
 
 function AdminCardContent({ children, className }: SectionProps) {
-  return <CardContent className={className}>{children}</CardContent>
+  return <CardContent className={`px-2 pb-2 ${className || ''}`}>{children}</CardContent>
 }
 
 // Exportando con composición

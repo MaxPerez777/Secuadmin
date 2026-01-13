@@ -187,7 +187,7 @@ function AdminLayoutWithProviders({ children, moduleName, userId }: AdminLayoutP
         <PermissionProvider userId={userId ?? undefined}>
           <div className="min-h-screen bg-gray-50 flex flex-col">
             <Navbar />
-            <main className="flex flex-1 flex-col gap-3 p-3 md:p-17 bg-white">
+            <main className="flex flex-1 flex-col gap-2 p-2 md:p-6 bg-white">
               <AdminLayoutContent moduleName={moduleName}>
                 {children}
               </AdminLayoutContent>

@@ -22,16 +22,25 @@ export default function Formulario() {
 
   // Handle reCAPTCHA token generation
   const handleReCaptchaVerify = useCallback(async () => {
+    console.log('🔍 Verificando reCAPTCHA...');
+    console.log('🔍 executeRecaptcha disponible:', !!executeRecaptcha);
+    
     if (!executeRecaptcha) {
-      console.warn('reCAPTCHA not available yet');
+      console.warn('⚠️ reCAPTCHA not available yet');
       return null;
     }
 
     try {
+      console.log('🔍 Ejecutando reCAPTCHA...');
       const token = await executeRecaptcha('login');
+      console.log('✅ Token reCAPTCHA generado:', token ? 'SÍ' : 'NO');
+      console.log('🔍 Longitud del token:', token ? token.length : 0);
+      if (token) {
+        console.log('🔍 Primeros 20 caracteres del token:', token.substring(0, 20) + '...');
+      }
       return token;
     } catch (error) {
-      console.error('reCAPTCHA error:', error);
+      console.error('❌ Error en reCAPTCHA:', error);
       return null;
     }
   }, [executeRecaptcha]);
@@ -56,7 +65,7 @@ export default function Formulario() {
       }
 
       await login({ 
-        correoElectronico: correoElectronico.trim(),
+        email: correoElectronico.trim(),  
         password: password.trim(),
         captcha: captchaToken
       });

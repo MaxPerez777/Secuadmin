@@ -1,9 +1,13 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+"use client"
+
+import { useState, useEffect } from "react"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button";
 import { X, MapPin, Phone, Mail, Building2, FileText, CheckCircle2, XCircle } from "lucide-react";
 
 interface EmpresaDetailsModalProps {
   empresa: {
+    idEmpresa: number;
     razonSocial: string;
     ruc: string;
     direccion: string;
@@ -17,7 +21,29 @@ interface EmpresaDetailsModalProps {
 }
 
 export function EmpresaDetailsModal({ empresa, isOpen, onClose }: EmpresaDetailsModalProps) {
+  const [imageError, setImageError] = useState(false);
+  const [imageLoading, setImageLoading] = useState(true);
+
+  // Resetear estados cuando cambia la empresa
+  useEffect(() => {
+    if (empresa) {
+      setImageError(false);
+      setImageLoading(true);
+    }
+  }, [empresa]);
+
   if (!empresa) return null;
+
+  const handleImageError = () => {
+    console.warn('Imagen no disponible:', empresa.logoUrl);
+    setImageError(true);
+    setImageLoading(false);
+  };
+
+  const handleImageLoad = () => {
+    setImageLoading(false);
+    setImageError(false);
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open: boolean) => !open && onClose()}>
@@ -31,15 +57,38 @@ export function EmpresaDetailsModal({ empresa, isOpen, onClose }: EmpresaDetails
         
         <div className="grid gap-4 py-4">
           <div className="flex flex-col items-center mb-4">
-            {empresa.logoUrl && (
-              <img 
-                src={empresa.logoUrl} 
-                alt={`Logo de ${empresa.razonSocial}`} 
-                className="max-h-40 max-w-full object-contain mb-4"
-              />
+            {empresa.logoUrl ? (
+              <div className="relative mb-4">
+                {imageLoading && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                  </div>
+                )}
+                {imageError ? (
+                  <div className="w-32 h-32 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-gray-200">
+                    <Building2 className="h-12 w-12 text-gray-400" />
+                  </div>
+                ) : (
+                  <img 
+                    src={empresa.logoUrl} 
+                    alt={`Logo de ${empresa.razonSocial}`} 
+                    className="max-h-40 max-w-full object-contain"
+                    onLoad={handleImageLoad}
+                    onError={handleImageError}
+                    style={{ display: imageLoading ? 'none' : 'block' }}
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="w-32 h-32 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-gray-200 mb-4">
+                <Building2 className="h-12 w-12 text-gray-400" />
+              </div>
             )}
             <h3 className="text-xl font-semibold">{empresa.razonSocial}</h3>
             <p className="text-sm text-gray-500">RUC: {empresa.ruc}</p>
+            {imageError && (
+              <p className="text-xs text-amber-600 mt-1">Logo no disponible</p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">

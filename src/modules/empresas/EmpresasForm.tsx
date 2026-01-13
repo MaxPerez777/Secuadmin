@@ -115,20 +115,47 @@ export default function EmpresasForm({ empresa, onSuccess, closeModal }: Empresa
                         setFile(archivoSimulado);
                         setImagenPrevia(URL.createObjectURL(blob));
                     } else {
-                        // Si es una URL absoluta
-                        const response = await fetch(empresa.logoUrl, {
-                            credentials: 'include',
-                        });
+                        // Si es una URL absoluta, intentar cargarla con timeout
+                        try {
+                            const controller = new AbortController();
+                            const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 segundos timeout
+                            
+                            const response = await fetch(empresa.logoUrl, {
+                                credentials: 'include',
+                                signal: controller.signal,
+                            });
+                            
+                            clearTimeout(timeoutId);
 
-                        if (!response.ok) {
-                            throw new Error('No se pudo cargar la imagen');
+                            if (!response.ok) {
+                                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                            }
+
+                            const blob = await response.blob();
+                            const nombre = empresa.logoUrl.split("/").pop() || "logo.jpg";
+                            const archivoSimulado = new File([blob], nombre, { type: blob.type });
+                            setFile(archivoSimulado);
+                            setImagenPrevia(empresa.logoUrl);
+                        } catch (fetchError) {
+                            console.warn('Error en fetch de imagen antigua:', fetchError);
+                            // Para imágenes antiguas que no cargan, ofrecer opción de reemplazar
+                            setImagenPrevia('/placeholder-logo.png');
+                            
+                            // Detectar si es una URL antigua y mostrar mensaje específico
+                            if (empresa.logoUrl.includes('192.168.10.248') || 
+                                empresa.logoUrl.includes('localhost:') ||
+                                (fetchError instanceof Error && fetchError.name === 'AbortError')) {
+                                toast.warning('Imagen antigua no disponible. Por favor, sube un nuevo logo para reemplazarla.', {
+                                    duration: 5000,
+                                    action: {
+                                        label: 'Entendido',
+                                        onClick: () => console.log('Usuario notificado sobre imagen antigua')
+                                    }
+                                });
+                            } else {
+                                toast.warning('Imagen no disponible, usando placeholder');
+                            }
                         }
-
-                        const blob = await response.blob();
-                        const nombre = empresa.logoUrl.split("/").pop() || "logo.jpg";
-                        const archivoSimulado = new File([blob], nombre, { type: blob.type });
-                        setFile(archivoSimulado);
-                        setImagenPrevia(empresa.logoUrl);
                     }
                 } catch (error) {
                     console.error('Error al cargar la imagen:', error);

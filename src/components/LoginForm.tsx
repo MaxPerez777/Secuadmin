@@ -62,7 +62,7 @@ export function LoginForm() {
             }
 
             await login({ 
-                username: username.trim(),
+                email: username.trim(),
                 password: password.trim(),
                 captcha: token
             })
@@ -113,7 +113,7 @@ export function LoginForm() {
 
             {error && (
                 <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md flex items-start gap-2">
-                    <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                    <AlertCircle className="h-5 w-5 mt-0.5 shrink-0" />
                     <div>
                         <p className="font-medium">Error</p>
                         <p className="text-sm">{error}</p>
