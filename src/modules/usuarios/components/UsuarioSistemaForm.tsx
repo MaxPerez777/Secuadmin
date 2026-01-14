@@ -84,7 +84,7 @@ export default function UsuarioSistemaForm({ idUsuario, usuario, onSistemaAsigna
     };
 
     return (
-        <Dialog open={true} onOpenChange={(open) => !open && onCancel?.()}>
+        <Dialog open={true} onOpenChange={(open: boolean) => !open && onCancel?.()}>
             <DialogContent className="w-full md:min-w-[700px] max-h-[90vh] overflow-y-auto">
                 <div className="space-y-7 p-2">
                     <h2 className="text-2xl font-bold mb-6 text-black">Asignar Sistema a Usuario</h2>

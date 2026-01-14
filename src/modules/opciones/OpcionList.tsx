@@ -5,6 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import {getEmpresas} from "@/services/apiEmpresa";
 import { getEmpresaSistemas } from "@/services/apiEmpresaSistema";
@@ -45,6 +55,10 @@ export default function OpcionList() {
   const [openManager, setOpenManager] = useState(false);
   const [opcionEditando, setCurrentOpcion] = useState<Opcion | null>(null);
   const [openAsignacionManager, setOpenAsignacionManager] = useState(false);
+  
+  // Estados para el diálogo de eliminación
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [opcionToDelete, setOpcionToDelete] = useState<Opcion | null>(null);
   
   const handleEmpresaChange = (idEmpresa: string) => {
     setEmpresa(idEmpresa);
@@ -197,61 +211,6 @@ export default function OpcionList() {
     filtrarOpciones();
   }, [empresa, sistema, modulo, todasLasOpciones]);
 
-const handleCreate = async (data: any, id?: number) => {
-  try {
-    const opcionData = {
-      ...data,
-      icono: data.icono && data.icono.trim() !== "" ? data.icono : "box"
-    };
-    
-    if (id) {
-      // Editar opción existente
-      console.log('Editando opción con datos:', opcionData);
-      await updateOpcion(id, opcionData);
-      toast({ 
-        title: "Opción actualizada correctamente",
-        description: "La opción se ha actualizado correctamente."
-      });
-    } else {
-      // Crear nueva opción
-      const nuevaOpcion = await createOpcion(opcionData);
-      console.log('Opción creada:', nuevaOpcion);
-      
-      toast({ 
-        title: "Opción creada correctamente",
-        description: "La opción se ha creado correctamente."
-      });
-    }
-    
-    setOpenManager(false);
-    
-    const res = await getOpciones(1, 1000);
-    const opcionesMapeadas = (res.data || []).map((op: any) =>({
-      idOpcion: op.id_opcion,
-      nombre: op.nombre,
-      descripcion: op.descripcion,
-      icono: op.icono,
-      esActivo: op.es_activo,
-      createdAt: op.created_at,
-      updatedAt: op.updated_at
-    }));
-    setTodasLasOpciones(opcionesMapeadas);
-    
-  } catch (error) {
-    console.error('Error detallado:', {
-      error,
-      message: error instanceof Error ? error.message : 'Error desconocido',
-      stack: error instanceof Error ? error.stack : undefined
-    });
-    
-    toast({ 
-      title: "Error al guardar opción",
-      description: error instanceof Error ? error.message : "Ocurrió un error inesperado",
-      variant: "destructive"
-    });
-  }
-};
-
   const handleEdit = (opcion: Opcion) => {
     // Buscar la relación empresa-módulo-opción para esta opción
     const buscarRelacion = async () => {
@@ -322,11 +281,6 @@ const handleCreate = async (data: any, id?: number) => {
     };
     
     buscarRelacion();
-  };
-
-  const handleCloseManager = () => {
-    setOpenManager(false);
-    setCurrentOpcion(null);
   };
 
   const handleOpenAsignacionManager = () => {
@@ -492,8 +446,13 @@ const handleCreate = async (data: any, id?: number) => {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("¿Eliminar opción?")) return;
+  const handleDelete = (opcion: Opcion) => {
+    setOpcionToDelete(opcion);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!opcionToDelete) return;
 
     try {
       // 1️⃣ Eliminar relaciones primero
@@ -515,7 +474,7 @@ const handleCreate = async (data: any, id?: number) => {
           );
 
           const relacionesDeEstaOpcion = relaciones.data.filter(
-            (r: any) => r.idOpcion === id
+            (r: any) => r.idOpcion === opcionToDelete.idOpcion
           );
 
           for (const rel of relacionesDeEstaOpcion) {
@@ -525,20 +484,28 @@ const handleCreate = async (data: any, id?: number) => {
       }
 
       // 2️⃣ Eliminar la opción
-      await deleteOpcion(id);
+      await deleteOpcion(opcionToDelete.idOpcion);
 
-      toast({ title: "Opción eliminada correctamente" });
+      toast({ 
+        title: "Opción eliminada correctamente",
+        description: `La opción "${opcionToDelete.nombre}" ha sido eliminada.`
+      });
 
       // 3️⃣ Actualizar estado local
-      setTodasLasOpciones((prev) => prev.filter((o) => o.idOpcion !== id));
-      setOpciones((prev) => prev.filter((o) => o.idOpcion !== id));
+      setTodasLasOpciones((prev) => prev.filter((o) => o.idOpcion !== opcionToDelete.idOpcion));
+      setOpciones((prev) => prev.filter((o) => o.idOpcion !== opcionToDelete.idOpcion));
+      
     } catch (error) {
-      toast({
-        title: "Error al eliminar",
-        description:
-          error instanceof Error ? error.message : "Error inesperado",
-        variant: "destructive",
+      const errorMsg = error instanceof Error ? error.message : "Ocurrió un error inesperado";
+      
+      toast({ 
+        title: "Error al eliminar opción",
+        description: errorMsg,
+        variant: "destructive"
       });
+    } finally {
+      setDeleteDialogOpen(false);
+      setOpcionToDelete(null);
     }
   };
 
@@ -642,7 +609,7 @@ const handleCreate = async (data: any, id?: number) => {
                 key={op.idOpcion}
                 opcion={op}
                 onEdit={() => handleEdit(op)}
-                onDelete={() => handleDelete(op.idOpcion)}
+                onDelete={() => handleDelete(op)}
               />
             ))
           )}
@@ -657,6 +624,65 @@ const handleCreate = async (data: any, id?: number) => {
         opcionEditando={opcionEditando}
         moduloPreseleccionado={(opcionEditando as any)?.id_empresa_sistema_modulo || modulos.find(m => String(m.modulos_id) === modulo)?.id_empresa_sistema_modulo}
       />
+      
+      {/* Diálogo de Confirmación de Eliminación */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent className="max-w-lg shadow-xl border-0 rounded-2xl bg-white" aria-describedby="dialog-description">
+          <AlertDialogHeader className="pb-4 border-b border-gray-100">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-linear-to-br from-red-50 to-red-100 rounded-xl flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </div>
+              <div>
+                <AlertDialogTitle className="text-lg font-semibold text-gray-900 m-0">
+                  Confirmar Eliminación
+                </AlertDialogTitle>
+                <p className="text-sm text-gray-500 mt-1">
+                  Esta acción es permanente
+                </p>
+              </div>
+            </div>
+          </AlertDialogHeader>
+          <div id="dialog-description" className="text-gray-700 py-4 px-6">
+            <div className="space-y-3">
+              <div className="text-sm leading-relaxed">
+                Estás a punto de eliminar la siguiente opción. Esta acción no se puede deshacer.
+              </div>
+              {opcionToDelete && (
+                <div className="bg-linear-to-r from-gray-50 to-gray-100 rounded-xl p-4 border border-gray-200">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">Opción</div>
+                      <div className="font-semibold text-gray-900">{opcionToDelete.nombre}</div>
+                      {opcionToDelete.descripcion && (
+                        <div className="text-sm text-gray-600 mt-1">{opcionToDelete.descripcion}</div>
+                      )}
+                    </div>
+                    <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+          <AlertDialogFooter className="pt-4 border-t border-gray-100 gap-3">
+            <AlertDialogCancel className="flex-1 px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl border-0 font-medium transition-all duration-200 cursor-pointer">
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              className="flex-1 px-6 py-2.5 bg-linear-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-xl border-0 font-medium transition-all duration-200 shadow-lg cursor-pointer"
+              onClick={handleConfirmDelete}
+            >
+              Eliminar Opción
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

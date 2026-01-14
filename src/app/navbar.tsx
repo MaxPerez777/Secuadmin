@@ -222,7 +222,7 @@ export default function Navbar() {
                             <div>
                                 {user?.avatar ? (
                                     <Image
-                                        src={user.avatar}
+                                        src={user.avatar.startsWith('http') ? user.avatar : `${process.env.IMAGENES_URL}${user.avatar}`}
                                         alt={`Avatar de ${user.username}`}
                                         width={32}
                                         height={32}

@@ -170,9 +170,6 @@ function AdminLayoutContent({ children, moduleName }: AdminLayoutProps) {
   
   return (
     <>
-      <header className="flex items-center gap-4 p-4 border-b h-16">
-        
-      </header>
       <div className="flex flex-1 flex-col gap-4 p-2 md:p-7">
         {children}
       </div>

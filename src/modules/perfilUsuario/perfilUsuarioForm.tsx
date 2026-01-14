@@ -1,15 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Pencil, Phone, Plus} from 'lucide-react';
+import { X, Pencil, Phone, Plus } from 'lucide-react';
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 import { Persona } from '@/types/persona';
-import { getPersona } from '@/services/apiPersona';
-import { getUsuarios } from '@/services/apiUsuarios';
+import { getPersona, updatePersona } from '@/services/apiPersona';
+import { getUsuarios, updateUsuario } from '@/services/apiUsuarios';
 import { validatePasswordChange } from '@/schemas/usuarioPerfilSchema';
 
 interface PerfilUsuarioFormProps {
@@ -45,6 +45,8 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
 
     const [showPasswordFields, setShowPasswordFields] = useState(false);
     const [passwordError, setPasswordError] = useState('');
+    const [showSecondaryPhoneInput, setShowSecondaryPhoneInput] = useState(false);
+    const [secondaryPhone, setSecondaryPhone] = useState('');
 
     // Efecto para cargar los datos reales cuando el modal se abre
     useEffect(() => {
@@ -65,26 +67,26 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
 
     const cargarDatosReales = async () => {
         setLoading(true);
-        
+
         try {
             // Primero obtenemos los datos del usuario actualizados para obtener el idPersona real
             const usuariosResponse = await getUsuarios(1, 1000, user.username);
             const usuarioEncontrado = usuariosResponse.data.find((u: any) => u.idUsuario === user.id);
-            
+
             if (usuarioEncontrado) {
                 // Actualizamos el username si es diferente
                 setFormData(prev => ({
                     ...prev,
                     username: usuarioEncontrado.username || prev.username
                 }));
-                
+
                 // Ahora usamos el idPersona real del usuario encontrado
                 const realIdPersona = usuarioEncontrado.idPersona;
-                
+
                 if (realIdPersona && realIdPersona > 0) {
                     const persona = await getPersona(realIdPersona);
                     setPersonaData(persona);
-                    
+
                     // Actualizamos el formulario con los datos reales de la persona
                     const newFormData = {
                         ...formData,
@@ -109,31 +111,96 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
             ...prev,
             [name]: value
         }));
-        
+
         // Limpiar error de contraseña cuando el usuario escribe
         if (name === 'password' || name === 'newPassword' || name === 'confirmPassword') {
             setPasswordError('');
         }
     };
 
-    const handleSave = () => {
-        // Validar cambios de contraseña usando el schema
-        const passwordValidation = validatePasswordChange({
-            password: formData.password,
-            newPassword: formData.newPassword,
-            confirmPassword: formData.confirmPassword
-        });
-        
-        if (!passwordValidation.isValid) {
-            setPasswordError(passwordValidation.error);
-            return;
+    const handleSave = async () => {
+        setLoading(true);
+
+        try {
+            // Validar cambios de contraseña usando el schema
+            const passwordValidation = validatePasswordChange({
+                password: formData.password,
+                newPassword: formData.newPassword,
+                confirmPassword: formData.confirmPassword
+            });
+
+            if (!passwordValidation.isValid) {
+                setPasswordError(passwordValidation.error);
+                return;
+            }
+
+            // Preparar datos para actualizar
+            const updates: any = {};
+
+            // Actualizar datos de persona si hay cambios
+            if (personaData) {
+                const personaUpdates: any = {};
+
+                // Solo actualizar teléfono principal si cambió (usar snake_case como en la API)
+                if (formData.phone !== personaData.telefonoPrincipal) {
+                    personaUpdates.telefono_principal = formData.phone;
+                }
+
+                // Actualizar dirección si cambió
+                if (formData.address !== personaData.direccion) {
+                    personaUpdates.direccion = formData.address;
+                }
+
+                // Actualizar teléfono secundario si se proporcionó
+                if (showSecondaryPhoneInput && secondaryPhone.trim()) {
+                    personaUpdates.telefono_secundario = secondaryPhone.trim();
+                }
+
+                // Si hay cambios en persona, actualizar
+                if (Object.keys(personaUpdates).length > 0) {
+                    await updatePersona(personaData.idPersona, personaUpdates);
+                    updates.persona = personaUpdates;
+                }
+            }
+
+            // Actualizar contraseña si se proporcionó
+            if (formData.password && formData.newPassword) {
+                const passwordUpdate = {
+                    password_hash: formData.newPassword
+                };
+
+                await updateUsuario(user.id, passwordUpdate);
+                updates.password = true;
+            }
+
+            // Mostrar mensaje de éxito
+            console.log('Cambios guardados exitosamente:', updates);
+
+            // Recargar datos para reflejar los cambios
+            await cargarDatosReales();
+
+            // Salir del modo edición
+            setIsEditing(false);
+            setShowPasswordFields(false);
+            setShowSecondaryPhoneInput(false);
+            setPasswordError('');
+            setSecondaryPhone('');
+
+            // Limpiar campos de contraseña
+            setFormData(prev => ({
+                ...prev,
+                password: '',
+                newPassword: '',
+                confirmPassword: ''
+            }));
+
+        } catch (error) {
+            console.error('Error al guardar los cambios:', error);
+            // Aquí podrías mostrar un toast o mensaje de error
+            alert('Error al guardar los cambios: ' + (error instanceof Error ? error.message : 'Error desconocido'));
+        } finally {
+            setLoading(false);
         }
-        
-        // Aquí iría la lógica para guardar los cambios
-        console.log('Guardando cambios:', formData);
-        setIsEditing(false);
-        setShowPasswordFields(false);
-        setPasswordError('');
     };
 
     const togglePasswordFields = () => {
@@ -153,7 +220,7 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
     if (!isOpen) return null;
 
     return (
-        <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+        <Dialog open={isOpen} onOpenChange={(open: boolean) => !open && onClose()}>
             <DialogContent className="max-w-[1300px] max-h-[90vh] overflow-y-auto">
                 {/* Encabezado del modal */}
                 <DialogHeader className="absolute top-0 left-0 right-0 bg-gray-50 rounded-t-3xl overflow-hidden z-10">
@@ -186,59 +253,59 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                 <div className="pt-22">
 
                     {/* Sección de perfil */}
-                <div className="p-8 border-b border-gray-200">
-                    {loading ? (
-                        <div className="flex items-center justify-center py-8">
-                            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-600"></div>
-                            <span className="ml-3 text-gray-600">Cargando datos del perfil...</span>
-                        </div>
-                    ) : (
-                        <div className="flex items-center justify-between">
-                            {/* Imagen de perfil */}
-                            <div className="shrink-0 flex items-center">
-                                {user.avatar ? (
-                                    <Image
-                                        src={user.avatar}
-                                        alt={`Perfil de ${user.username}`}
-                                        width={100}
-                                        height={100}
-                                        className="w-24 h-24 rounded-full object-cover border-3 border-white shadow-lg hover:shadow-xl"
-                                    />
-                                ) : (
-                                    <div className="w-24 h-24 bg-orange-500 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
-                                        <span className="text-white text-2xl font-bold">
-                                            {user.username?.charAt(0).toUpperCase()}
-                                        </span>
-                                    </div>
-                                )}
+                    <div className="p-8 border-b border-gray-200">
+                        {loading ? (
+                            <div className="flex items-center justify-center py-8">
+                                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-600"></div>
+                                <span className="ml-3 text-gray-600">Cargando datos del perfil...</span>
                             </div>
+                        ) : (
+                            <div className="flex items-center justify-between">
+                                {/* Imagen de perfil */}
+                                <div className="shrink-0 flex items-center">
+                                    {user.avatar ? (
+                                        <Image
+                                            src={user.avatar.startsWith('http') ? user.avatar : `${process.env.IMAGENES_URL}${user.avatar}`}
+                                            alt={`Perfil de ${user.username}`}
+                                            width={100}
+                                            height={100}
+                                            className="w-24 h-24 rounded-full object-cover border-3 border-white shadow-lg hover:shadow-xl"
+                                        />
+                                    ) : (
+                                        <div className="w-24 h-24 bg-orange-500 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
+                                            <span className="text-white text-2xl font-bold">
+                                                {user.username?.charAt(0).toUpperCase()}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
 
-                            {/* Información del usuario */}
-                            <div className="flex-1 ml-5 flex items-center">
-                                <div>
-                                    <h2 className="text-xl font-bold text-gray-900">
-                                        {formData.fullName || user.username}
-                                    </h2>
-                                    <p className="text-gray-600 mt-1">
-                                        {formData.email || user.email}
-                                    </p>
+                                {/* Información del usuario */}
+                                <div className="flex-1 ml-5 flex items-center">
+                                    <div>
+                                        <h2 className="text-xl font-bold text-gray-900">
+                                            {formData.fullName || user.username}
+                                        </h2>
+                                        <p className="text-gray-600 mt-1">
+                                            {formData.email || user.email}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Botón Editar al final */}
+                                <div className="shrink-0">
+                                    <Button
+                                        onClick={() => setIsEditing(!isEditing)}
+                                        variant="default"
+                                        className="bg-orange-500 hover:bg-orange-600 text-white"
+                                    >
+                                        <Pencil className="w-4 h-4" />
+                                        Editar
+                                    </Button>
                                 </div>
                             </div>
-
-                            {/* Botón Editar al final */}
-                            <div className="shrink-0">
-                                <Button
-                                    onClick={() => setIsEditing(!isEditing)}
-                                    variant="default"
-                                    className="bg-orange-500 hover:bg-orange-600 text-white"
-                                >
-                                    <Pencil className="w-4 h-4" />
-                                    Editar
-                                </Button>
-                            </div>
-                        </div>
-                    )}
-                </div>
+                        )}
+                    </div>
 
                     {/* Formulario */}
                     <div className="p-4">
@@ -296,7 +363,7 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                             >
                                                 {showPasswordFields ? 'Cancelar cambio de contraseña' : 'Cambiar contraseña'}
                                             </Button>
-                                            
+
                                             {showPasswordFields && (
                                                 <div className="space-y-3 mt-3">
                                                     <Input
@@ -396,10 +463,45 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                 {/* Botón de añadir segundo teléfono - solo se muestra si no hay teléfono secundario */}
                                 {personaData && !personaData.telefonoSecundario && (
                                     <div className="mt-4">
-                                        <Button className="w-auto bg-blue-100 text-blue-700 hover:bg-blue-200">
-                                            <Plus className="w-4 h-4" />
-                                            Añadir segundo teléfono
-                                        </Button>
+                                        {!showSecondaryPhoneInput ? (
+                                            <Button
+                                                onClick={() => setShowSecondaryPhoneInput(true)}
+                                                className="w-auto bg-blue-100 text-blue-700 hover:bg-blue-200"
+                                                disabled={!isEditing}
+                                            >
+                                                <Plus className="w-4 h-4" />
+                                                Añadir segundo teléfono
+                                            </Button>
+                                        ) : (
+                                            <div className="space-y-3">
+                                                <Input
+                                                    type="text"
+                                                    value={secondaryPhone}
+                                                    onChange={(e) => setSecondaryPhone(e.target.value)}
+                                                    placeholder="Ingrese el teléfono secundario"
+                                                    className="text-gray-500"
+                                                />
+                                                <div className="flex gap-2">
+                                                    <Button
+                                                        onClick={() => {
+                                                            setShowSecondaryPhoneInput(false);
+                                                            setSecondaryPhone('');
+                                                        }}
+                                                        variant="outline"
+                                                        size="sm"
+                                                    >
+                                                        Cancelar
+                                                    </Button>
+                                                    <Button
+                                                        onClick={handleSave}
+                                                        className="bg-blue-900 hover:bg-blue-800 text-white"
+                                                        size="sm"
+                                                    >
+                                                        Guardar teléfono
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -411,7 +513,7 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                         <Button
                             onClick={onClose}
                             variant="destructive"
-                            className="bg-red-500 hover:bg-red-600 text-white"
+                            className="bg-red-500 hover:bg-red-600 text-white pointer-cursor px-8"
                         >
                             Cerrar
                         </Button>
@@ -419,7 +521,7 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                         {isEditing && (
                             <Button
                                 onClick={handleSave}
-                                className="bg-blue-900 hover:bg-blue-800 text-white"
+                                className="bg-blue-900 hover:bg-blue-800 text-white px-8"
                             >
                                 Guardar
                             </Button>

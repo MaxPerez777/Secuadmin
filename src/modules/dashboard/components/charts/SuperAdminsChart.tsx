@@ -81,25 +81,25 @@ const SuperAdminsChart = () => {
 
   if (isLoading) {
     return (
-      <div className="h-64 flex items-center justify-center">
+      <div className="h-full w-full flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
       </div>
     );
   }
 
   return (
-    <div className="h-64 flex items-center">
-      <div className="w-1/2">
+    <div className="h-full w-full flex flex-col sm:flex-row items-center justify-center gap-4 p-2">
+      <div className="w-full sm:w-1/2 max-w-[200px]">
         <Doughnut data={data} options={options} />
       </div>
-      <div className="w-1/2 pl-4">
+      <div className="w-full sm:w-1/2 space-y-2">
         <div className="mb-2 flex items-center">
           <div className="w-3 h-3 bg-[#050B3D] rounded-full mr-2"></div>
-          <span className="text-sm text-black">Usuarios : {stats.usuariosActivos}</span>
+          <span className="text-sm text-black">Usuarios: {stats.usuariosActivos}</span>
         </div>
         <div className="flex items-center">
           <div className="w-3 h-3 bg-[#2C369E] rounded-full mr-2"></div>
-          <span className="text-sm text-black">Administradores : {stats.adminsActivos}</span>
+          <span className="text-sm text-black">Administradores: {stats.adminsActivos}</span>
         </div>
         <div className="mt-4 pt-2 border-t border-gray-200">
           <p className="text-sm text-black">Total: {stats.total}</p>

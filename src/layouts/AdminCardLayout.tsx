@@ -16,7 +16,7 @@ type SectionProps = {
 
 function AdminCardLayoutRoot({ children, className }: SectionProps) {
   return (
-    <main className="flex flex-1 flex-col gap-2 p-2 md:p-6 bg-white">
+    <main className="flex flex-1 flex-col p-2 md:p-6 bg-white">
       <Card className={className}>{children}</Card>
     </main>
   )

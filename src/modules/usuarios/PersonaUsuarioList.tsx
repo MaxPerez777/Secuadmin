@@ -472,23 +472,60 @@ export default function PersonaUsuarioList() {
 
             {/* Dialogo de confirmación de eliminación */}
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Confirmar Eliminación</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            ¿Estás seguro de que deseas eliminar a la persona "{personaToDelete?.nombre} {personaToDelete?.apellidoPaterno}"?
-                            Esta acción no se puede deshacer.
-                        </AlertDialogDescription>
+                <AlertDialogContent className="max-w-lg shadow-xl border-0 rounded-2xl bg-white" aria-describedby="dialog-description">
+                    <AlertDialogHeader className="pb-4 border-b border-gray-100">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-linear-to-br from-red-50 to-red-100 rounded-xl flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </div>
+                            <div>
+                                <AlertDialogTitle className="text-lg font-semibold text-gray-900 m-0">
+                                    Confirmar Eliminación
+                                </AlertDialogTitle>
+                                <p className="text-sm text-gray-500 mt-1">
+                                    Esta acción es permanente
+                                </p>
+                            </div>
+                        </div>
                     </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => setDeleteDialogOpen(false)}>
+                    <div id="dialog-description" className="text-gray-700 py-4 px-6">
+                        <div className="space-y-3">
+                            <div className="text-sm leading-relaxed">
+                                Estás a punto de eliminar a la siguiente persona. Esta acción no se puede deshacer.
+                            </div>
+                            {personaToDelete && (
+                                <div className="bg-linear-to-r from-gray-50 to-gray-100 rounded-xl p-4 border border-gray-200">
+                                    <div className="flex items-start justify-between">
+                                        <div>
+                                            <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">Persona</div>
+                                            <div className="font-semibold text-gray-900">
+                                                {personaToDelete.nombre} {personaToDelete.apellidoPaterno} {personaToDelete.apellidoMaterno}
+                                            </div>
+                                            {personaToDelete.correoElectronico && (
+                                                <div className="text-sm text-gray-600 mt-1">{personaToDelete.correoElectronico}</div>
+                                            )}
+                                        </div>
+                                        <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
+                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                    <AlertDialogFooter className="pt-4 border-t border-gray-100 gap-3">
+                        <AlertDialogCancel className="flex-1 px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl border-0 font-medium transition-all duration-200 cursor-pointer">
                             Cancelar
                         </AlertDialogCancel>
-                        <AlertDialogAction
+                        <AlertDialogAction 
+                            className="flex-1 px-6 py-2.5 bg-linear-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-xl border-0 font-medium transition-all duration-200 shadow-lg cursor-pointer"
                             onClick={handleConfirmDelete}
-                            className="bg-red-600 hover:bg-red-700 text-white"
                         >
-                            Eliminar
+                            Eliminar Persona
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

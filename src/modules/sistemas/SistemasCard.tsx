@@ -371,23 +371,61 @@ export default function SistemaList() {
       )}
       {/* Diálogo de Confirmación de Eliminación */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Está seguro de eliminar este sistema?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta acción no se puede deshacer. Se eliminará permanentemente el sistema:
-              {sistemaToDelete && (
-                <span className="font-semibold"> {sistemaToDelete.nombre}</span>
-              )}
-            </AlertDialogDescription>
+        <AlertDialogContent className="max-w-lg shadow-xl border-0 rounded-2xl bg-white">
+          <AlertDialogHeader className="pb-4 border-b border-gray-100">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-linear-to-br from-red-50 to-red-100 rounded-xl flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </div>
+              <div>
+                <AlertDialogTitle className="text-lg font-semibold text-gray-900 m-0">
+                  Confirmar Eliminación
+                </AlertDialogTitle>
+                <p className="text-sm text-gray-500 mt-1">
+                  Esta acción es permanente
+                </p>
+              </div>
+            </div>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive hover:bg-destructive/90"
-              onClick={handleConfirmDelete}
-            >
-              Eliminar
+          <AlertDialogDescription className="text-gray-700 py-4">
+            <div className="space-y-3">
+              <p className="text-sm leading-relaxed">
+                Estás a punto de eliminar el siguiente sistema. Esta acción no se puede deshacer.
+              </p>
+              {sistemaToDelete && (
+                <div className="bg-linear-to-r from-gray-50 to-gray-100 rounded-xl p-4 border border-gray-200">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Sistema</p>
+                      <p className="font-semibold text-gray-900">{sistemaToDelete.nombre}</p>
+                      {sistemaToDelete.version && (
+                        <p className="text-sm text-gray-600 mt-1">Versión: {sistemaToDelete.version}</p>
+                      )}
+                    </div>
+                    <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </AlertDialogDescription>
+          <AlertDialogFooter className="pt-4 border-t border-gray-100 gap-3">
+            <AlertDialogCancel className="flex-1 px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl border-0 font-medium transition-all duration-200 cursor-pointer">
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction className="flex-1 px-6 py-2.5 bg-linear-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-xl border-0 font-medium transition-all duration-200 shadow-lg">
+              <Button 
+                variant="destructive" 
+                onClick={handleConfirmDelete}
+                className="w-full bg-transparent hover:bg-transparent text-white border-0 p-0 font-medium cursor-pointer"
+              >
+                Eliminar Sistema
+              </Button>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

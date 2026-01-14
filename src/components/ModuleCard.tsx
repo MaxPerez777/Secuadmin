@@ -80,12 +80,12 @@ function Model1({ module, IconComponent, getPlaceholderImage, onClick }: any) {
       className="cursor-pointer"
       onClick={onClick}
     >
-      <Card className="relative overflow-hidden bg-gradient-to-br from-white to-gray-50 border-2 border-gray-200 hover:border-[#00B1B9] transition-all duration-300 shadow-lg hover:shadow-xl w-80 md:w-96 lg:w-96 h-72 md:h-80 lg:h-80 flex flex-col">
-        <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${module.color}`} />
+      <Card className="relative overflow-hidden bg-linear-to-br from-white to-gray-50 border-2 border-gray-200 hover:border-[#00B1B9] transition-all duration-300 shadow-lg hover:shadow-xl w-80 md:w-96 lg:w-96 h-72 md:h-80 lg:h-80 flex flex-col">
+        <div className={`absolute top-0 left-0 w-full h-1 bg-linear-to-r ${module.color}`} />
         <CardHeader className="pb-2">
           <div className="flex items-center gap-4">
             <motion.div
-              className={`p-3 rounded-xl bg-gradient-to-r ${module.color} text-white shadow-lg`}
+              className={`p-3 rounded-xl bg-linear-to-r ${module.color} text-white shadow-lg`}
               whileHover={{ rotate: [0, -10, 10, 0], scale: 1.1 }}
               transition={{ duration: 0.3 }}
             >
@@ -100,7 +100,7 @@ function Model1({ module, IconComponent, getPlaceholderImage, onClick }: any) {
         </CardHeader>
 
         <CardContent className="px-6 pb-6 flex-1">
-          <div className={`relative w-full h-32 rounded-xl overflow-hidden bg-gradient-to-br ${module.color} shadow-inner mb-4`}>
+          <div className={`relative w-full h-32 rounded-xl overflow-hidden bg-linear-to-br ${module.color} shadow-inner mb-4`}>
             <div className="absolute inset-0 flex items-center justify-center">
               <motion.div
                 className="text-6xl filter drop-shadow-lg"
@@ -112,7 +112,7 @@ function Model1({ module, IconComponent, getPlaceholderImage, onClick }: any) {
               </motion.div>
             </div>
             <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/20 to-transparent" />
+              <div className="absolute top-0 left-0 w-full h-full bg-linear-to-br from-white/20 to-transparent" />
               <div className="absolute bottom-0 right-0 w-20 h-20 bg-white/10 rounded-full -translate-x-10 translate-y-10" />
               <div className="absolute top-4 right-4 w-12 h-12 bg-white/10 rounded-full translate-x-6 -translate-y-6" />
             </div>
@@ -124,7 +124,7 @@ function Model1({ module, IconComponent, getPlaceholderImage, onClick }: any) {
         </CardContent>
 
         <motion.div
-          className="absolute inset-0 bg-gradient-to-r from-[#00B1B9]/5 to-[#76C7E4]/5 opacity-0"
+          className="absolute inset-0 bg-linear-to-r from-[#00B1B9]/5 to-[#76C7E4]/5 opacity-0"
           whileHover={{ opacity: 1 }}
           transition={{ duration: 0.3 }}
         />

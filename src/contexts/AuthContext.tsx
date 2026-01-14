@@ -131,14 +131,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user]);
 
-  const login = async ({ email, password, captcha }: LoginCredentials): Promise<void> => {
+  const login = async ({ email, password, recaptchaToken }: LoginCredentials): Promise<void> => {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
 
-      const requestBody: any = { email, password, captcha };
+      const requestBody: any = { email, password };
+      
+      // Agregar recaptchaToken si está disponible
+      if (recaptchaToken) {
+        requestBody.recaptchaToken = recaptchaToken;
+      }
 
-      const response = await fetch(`/api/proxy?service=auth&path=usuarios/login`, {
+      const response = await fetch(`/api/proxy?service=auth&path=auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

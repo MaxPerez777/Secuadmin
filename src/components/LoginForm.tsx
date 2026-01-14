@@ -64,7 +64,7 @@ export function LoginForm() {
             await login({ 
                 email: username.trim(),
                 password: password.trim(),
-                captcha: token
+                recaptchaToken: token
             })
         } catch (error) {
             const errorMessage = error instanceof Error 
