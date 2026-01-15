@@ -67,7 +67,7 @@ export default function Formulario() {
       await login({ 
         email: correoElectronico.trim(),  
         password: password.trim(),
-        captcha: captchaToken
+        recaptchaToken: captchaToken
       });
       
       // Redirigir al dashboard después del login exitoso
