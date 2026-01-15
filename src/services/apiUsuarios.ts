@@ -437,3 +437,35 @@ export async function searchImage(urlImage: string): Promise<UploadImageResponse
         throw error;
     }
 }
+
+export async function validateCurrentPassword(userId: number, currentPassword: string): Promise<boolean> {
+    try {
+        const url = `/api/proxy?service=auth&path=auth/validate-password`;
+        console.log(' Llamando a validatePassword con URL:', url);
+        console.log(' Body:', { currentPassword });
+        
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            },
+            body: JSON.stringify({ currentPassword }),
+            credentials: 'include',
+        });
+
+        console.log(' Response status:', response.status);
+        console.log(' Response ok:', response.ok);
+
+        if (!response.ok) {
+            return false;
+        }
+
+        const data = await response.json();
+        console.log(' Response data:', data);
+        return data.isValid === true;
+    } catch (error) {
+        console.error('Error en validateCurrentPassword:', error);
+        return false;
+    }
+}

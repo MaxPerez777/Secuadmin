@@ -15,6 +15,7 @@ import EntityForm from "@/components/form/EntityForm"
 import FormFieldWrapper from "@/components/form/FormFieldWrapper"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { Select } from "@/components/ui/select"
 import { DialogContent } from "@/components/ui/dialog"
 import {
     FileUpload,
@@ -352,21 +353,19 @@ export default function SistemasForm({ sistema, onSuccess, closeModal }: Sistema
                         </FormFieldWrapper>
 
                         <FormFieldWrapper name="idEmpresa" control={form.control} label="Asignar Empresa">
-                            <select
+                            <Select
                                 {...form.register("idEmpresa", { valueAsNumber: true })}
                                 className="w-full max-w-xs h-10 md:h-12 rounded-md border border-input bg-background px-3 text-sm md:text-base cursor-pointer"
-                            >
-                                <option value="">Seleccione una empresa</option>
-                                {empresas.map((empresa) => (
-                                    <option
-                                        key={empresa.idEmpresa}
-                                        value={empresa.idEmpresa}
-                                        className="bg-white text-[#313A71] cursor-pointer"
-                                    >
-                                        {empresa.razonSocial}
-                                    </option>
-                                ))}
-                            </select>
+                                options={[
+                                    { value: "", label: "Seleccione una empresa" },
+                                    ...empresas.map((empresa) => ({
+                                        value: empresa.idEmpresa.toString(),
+                                        label: empresa.razonSocial
+                                    }))
+                                ]}
+                                placeholder="Seleccione una empresa"
+
+                            />
                         </FormFieldWrapper>
                     </div>
 

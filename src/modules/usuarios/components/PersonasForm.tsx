@@ -13,6 +13,7 @@ import { useAlert } from "@/contexts/AlertContext"
 import EntityForm from "@/components/form/EntityForm"
 import FormFieldWrapper from "@/components/form/FormFieldWrapper"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { DialogContent } from "@/components/ui/dialog"
 
@@ -189,18 +190,19 @@ export default function PersonasForm({ persona, onSuccess, closeModal }: Persona
                         <h3 className="text-lg font-semibold text-[#10174B] border-b pb-2">Documentación</h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <FormFieldWrapper name="id_tipo_documento" control={form.control} label="Tipo de Documento">
-                                <select
+                                <Select
                                     {...form.register("id_tipo_documento", { valueAsNumber: true })}
                                     className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm cursor-pointer"
                                     disabled={loadingOptions}
-                                >
-                                    <option value="">{loadingOptions ? "Cargando..." : "Seleccionar"}</option>
-                                    {tiposDocumento.map((tipo) => (
-                                        <option key={tipo.id_tipo_documento} value={tipo.id_tipo_documento}>
-                                            {tipo.codigo}
-                                        </option>
-                                    ))}
-                                </select>
+                                    options={[
+                                        { value: "", label: loadingOptions ? "Cargando..." : "Seleccionar" },
+                                        ...tiposDocumento.map((tipo) => ({
+                                            value: tipo.id_tipo_documento.toString(),
+                                            label: tipo.codigo
+                                        }))
+                                    ]}
+                                    placeholder="Seleccionar"
+                                />
                             </FormFieldWrapper>
 
                             <FormFieldWrapper name="numeroDocumento" control={form.control} label="Número de Documento">
@@ -213,18 +215,19 @@ export default function PersonasForm({ persona, onSuccess, closeModal }: Persona
                             </FormFieldWrapper>
 
                             <FormFieldWrapper name="idTipoGenero" control={form.control} label="Género">
-                                <select
+                                <Select
                                     {...form.register("idTipoGenero", { valueAsNumber: true })}
                                     className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm cursor-pointer"
                                     disabled={loadingOptions}
-                                >
-                                    <option value="">{loadingOptions ? "Cargando..." : "Seleccionar"}</option>
-                                    {tiposGenero.map((genero) => (
-                                        <option key={genero.idTipoGenero} value={genero.idTipoGenero}>
-                                            {genero.nombre}
-                                        </option>
-                                    ))}
-                                </select>
+                                    options={[
+                                        { value: "", label: loadingOptions ? "Cargando..." : "Seleccionar" },
+                                        ...tiposGenero.map((genero) => ({
+                                            value: genero.idTipoGenero.toString(),
+                                            label: genero.nombre
+                                        }))
+                                    ]}
+                                    placeholder="Seleccionar"
+                                />
                             </FormFieldWrapper>
                         </div>
                     </div>

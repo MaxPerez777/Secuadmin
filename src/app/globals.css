@@ -246,8 +246,9 @@ input[type="button"],
 switch,
 search,
 Checkbox,
+select,
 textarea,
-select {
+Combobox {
   border: 1px solid #a6abad !important;
   transition: border-color 0.2s, box-shadow 0.2s;
   border-radius: 0.375rem;
@@ -267,7 +268,8 @@ search:hover,
 switch:hover,
 Checkbox:hover,
 textarea:hover,
-select:hover {
+input:hover,
+Combobox:hover {
   border-color: #F97316 !important;
 }
 
@@ -279,18 +281,113 @@ input[type="search"]:focus,
 input[type="number"]:focus,
 input[type="date"]:focus,
 textarea:focus,
-select:focus {
+select:focus,
+Combobox:focus {
   outline: none !important;
   border-color: #F97316 !important;
   box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2) !important;
   --tw-ring-color: transparent !important;
 }
 
+/* Estilos personalizados para react-widgets Combobox - CON estilos por defecto */
+.rw-dropdown-list {
+  border: 1px solid #a6abad !important;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  border-radius: 0.375rem;
+  height: 40px !important; /* h-10 */
+}
+
+@media (min-width: 768px) {
+  .rw-dropdown-list {
+    height: 48px !important; /* md:h-12 */
+  }
+}
+
+.rw-dropdown-list.rw-state-focus {
+  outline: none !important;
+  border-color: #F97316 !important;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2) !important;
+}
+
+.rw-dropdown-list:hover {
+  border-color: #F97316 !important;
+}
+
+/* Estilos para las opciones del dropdown */
+.rw-list-option {
+  background-color: white !important;
+  color: #374151 !important;
+  border: none !important;
+}
+
+.rw-list-option:hover,
+.rw-list-option.rw-state-focus,
+.rw-list-option.rw-state-selected {
+  background-color: #fff7ed !important;
+  color: #374151 !important;
+}
+
+.rw-list-option.rw-state-selected:hover {
+  background-color: #fed7aa !important;
+}
+
+/* Input del combobox - SIN BORDE INTERNO */
+.rw-input {
+  background-color: white !important;
+  color: #374151 !important;
+  border: none !important;
+  outline: none !important;
+}
+
+.rw-input:focus {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.rw-input::placeholder {
+  color: #9ca3af !important;
+}
+
+/* Eliminar bordes internos pero mantener estructura */
+.rw-widget-container .rw-input {
+  border: none !important;
+}
+
+.rw-widget-container .rw-picker {
+  border: none !important;
+}
+
+/* Dropdown panel */
+.rw-popup {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background-color: white;
+  border: 1px solid #a6abad;
+  border-radius: 0.375rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 0.25rem;
+}
+
+.rw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bg-card{
+  background-color: white;
+}
+
 /* Add this to globals.css */
 .relative input[type="search"] {
   background-color: white !important;
   color: #1a202c !important;
-  /* A very dark gray */
   caret-color: #1a202c !important;
   /* Cursor color */
 }
@@ -310,4 +407,17 @@ select:focus {
 .bg-card{
   background-color: white;
 }
+
+/* Elimina el borde interno al escribir en react-select */
+.rs__input input:focus,
+.rs__input input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Evita doble foco interno */
+.rs__control:focus-within {
+  box-shadow: none !important;
+}
+
 

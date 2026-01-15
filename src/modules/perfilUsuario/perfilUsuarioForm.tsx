@@ -1,16 +1,104 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Pencil, Phone, Plus } from 'lucide-react';
+import { X, Pencil, Phone, Plus, Eye, EyeOff, AlertCircle, Loader2, User, Mail, MapPin, Lock, Key } from 'lucide-react';
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 import { Persona } from '@/types/persona';
 import { getPersona, updatePersona } from '@/services/apiPersona';
-import { getUsuarios, updateUsuario } from '@/services/apiUsuarios';
+import { getUsuarios, updateUsuario, validateCurrentPassword } from '@/services/apiUsuarios';
 import { validatePasswordChange } from '@/schemas/usuarioPerfilSchema';
+
+// Componente reutilizable para inputs de contraseña
+const PasswordInput = ({ 
+    value, 
+    onChange, 
+    placeholder, 
+    showPassword, 
+    onTogglePassword,
+    disabled = false,
+    icon: Icon = Lock
+}: {
+    value: string;
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    placeholder: string;
+    showPassword: boolean;
+    onTogglePassword: () => void;
+    disabled?: boolean;
+    icon?: React.ComponentType<{ className?: string; size?: number }>;
+}) => (
+    <div className="relative group">
+        <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 group-hover:text-gray-600 transition-colors duration-200">
+            <Icon size={18} />
+        </div>
+        <Input
+            type={showPassword ? "text" : "password"}
+            value={value}
+            onChange={onChange}
+            placeholder={placeholder}
+            disabled={disabled}
+            className={cn(
+                'text-gray-500 pl-10 pr-10 transition-all duration-200',
+                'focus:ring-2 focus:ring-blue-500 focus:border-blue-500',
+                disabled && 'opacity-50 cursor-not-allowed'
+            )}
+        />
+        <button
+            type="button"
+            onClick={onTogglePassword}
+            disabled={disabled}
+            className={cn(
+                "absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 rounded transition-all duration-200",
+                "text-gray-500 hover:text-gray-700 hover:bg-gray-100",
+                disabled && "opacity-50 cursor-not-allowed"
+            )}
+        >
+            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+    </div>
+);
+
+// Componente para mensajes de error
+const ErrorMessage = ({ message }: { message: string }) => (
+    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center space-x-3 transition-all duration-300 animate-in slide-in-from-top-2">
+        <AlertCircle size={18} />
+        <span className="text-sm font-medium">{message}</span>
+    </div>
+);
+
+// Componente para estados de carga
+const LoadingSpinner = ({ message }: { message?: string }) => (
+    <div className="flex items-center justify-center py-8 space-x-3">
+        <Loader2 className="animate-spin text-blue-600" size={24} />
+        <span className="text-gray-600 animate-pulse">{message || 'Cargando...'}</span>
+    </div>
+);
+
+// Componente para inputs con iconos
+const InputWithIcon = ({ 
+    icon: Icon, 
+    ...props 
+}: {
+    icon: React.ComponentType<{ className?: string; size?: number }>;
+} & React.InputHTMLAttributes<HTMLInputElement>) => (
+    <div className="relative group">
+        <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 group-hover:text-gray-600 transition-colors duration-200">
+            <Icon size={18} />
+        </div>
+        <Input
+            {...props}
+            className={cn(
+                "pl-10 transition-all duration-200",
+                "focus:ring-2 focus:ring-blue-500 focus:border-blue-500",
+                props.className
+            )}
+        />
+    </div>
+);
 
 interface PerfilUsuarioFormProps {
     isOpen: boolean;
@@ -47,6 +135,9 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
     const [passwordError, setPasswordError] = useState('');
     const [showSecondaryPhoneInput, setShowSecondaryPhoneInput] = useState(false);
     const [secondaryPhone, setSecondaryPhone] = useState('');
+    const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     // Efecto para cargar los datos reales cuando el modal se abre
     useEffect(() => {
@@ -165,6 +256,14 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
 
             // Actualizar contraseña si se proporcionó
             if (formData.password && formData.newPassword) {
+                // Validar contraseña actual primero
+                const isCurrentPasswordValid = await validateCurrentPassword(user.id, formData.password);
+                
+                if (!isCurrentPasswordValid) {
+                    setPasswordError('La contraseña actual es incorrecta');
+                    return;
+                }
+
                 const passwordUpdate = {
                     password_hash: formData.newPassword
                 };
@@ -221,9 +320,9 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
 
     return (
         <Dialog open={isOpen} onOpenChange={(open: boolean) => !open && onClose()}>
-            <DialogContent className="max-w-[1300px] max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-[1300px] max-h-[90vh] overflow-y-auto transition-all duration-300 ease-in-out">
                 {/* Encabezado del modal */}
-                <DialogHeader className="absolute top-0 left-0 right-0 bg-gray-50 rounded-t-3xl overflow-hidden z-10">
+                <DialogHeader className="absolute top-0 left-0 right-0 bg-gray-50 rounded-t-3xl overflow-hidden z-10 transition-all duration-300">
                     {/* Logo corporativo de fondo */}
                     <div className="absolute inset-0 flex items-center justify-center opacity-20">
                         <Image
@@ -244,8 +343,6 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                 {formatDate(user.createdAt)}
                             </DialogDescription>
                         </div>
-
-
                     </div>
                 </DialogHeader>
 
@@ -255,12 +352,9 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                     {/* Sección de perfil */}
                     <div className="p-8 border-b border-gray-200">
                         {loading ? (
-                            <div className="flex items-center justify-center py-8">
-                                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-600"></div>
-                                <span className="ml-3 text-gray-600">Cargando datos del perfil...</span>
-                            </div>
-                        ) : (
-                            <div className="flex items-center justify-between">
+                        <LoadingSpinner message="Cargando datos del perfil..." />
+                    ) : (
+                            <div className="flex items-center justify-between animate-in fade-in-50 duration-500">
                                 {/* Imagen de perfil */}
                                 <div className="shrink-0 flex items-center">
                                     {user.avatar ? (
@@ -269,10 +363,10 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                             alt={`Perfil de ${user.username}`}
                                             width={100}
                                             height={100}
-                                            className="w-24 h-24 rounded-full object-cover border-3 border-white shadow-lg hover:shadow-xl"
+                                            className="w-24 h-24 rounded-full object-cover border-3 border-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
                                         />
                                     ) : (
-                                        <div className="w-24 h-24 bg-orange-500 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
+                                        <div className="w-24 h-24 bg-orange-500 rounded-full flex items-center justify-center border-4 border-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105">
                                             <span className="text-white text-2xl font-bold">
                                                 {user.username?.charAt(0).toUpperCase()}
                                             </span>
@@ -283,10 +377,10 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                 {/* Información del usuario */}
                                 <div className="flex-1 ml-5 flex items-center">
                                     <div>
-                                        <h2 className="text-xl font-bold text-gray-900">
+                                        <h2 className="text-xl font-bold text-gray-900 transition-colors duration-200">
                                             {formData.fullName || user.username}
                                         </h2>
-                                        <p className="text-gray-600 mt-1">
+                                        <p className="text-gray-600 mt-1 transition-colors duration-200">
                                             {formData.email || user.email}
                                         </p>
                                     </div>
@@ -297,7 +391,10 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                     <Button
                                         onClick={() => setIsEditing(!isEditing)}
                                         variant="default"
-                                        className="bg-orange-500 hover:bg-orange-600 text-white"
+                                        className={cn(
+                                            "bg-orange-500 hover:bg-orange-600 text-white transition-all duration-200 hover:shadow-lg transform hover:scale-105",
+                                            "focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 cursor-pointer"
+                                        )}
                                     >
                                         <Pencil className="w-4 h-4" />
                                         Editar
@@ -321,7 +418,8 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                         <label className="block text-sm font-bold text-gray-700 mb-2">
                                             Nombre de Usuario
                                         </label>
-                                        <Input
+                                        <InputWithIcon
+                                            icon={User}
                                             type="text"
                                             name="username"
                                             value={formData.username}
@@ -337,14 +435,15 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                         <label className="block text-sm font-bold text-gray-700 mb-2">
                                             Teléfono
                                         </label>
-                                        <Input
+                                        <InputWithIcon
+                                            icon={Phone}
                                             type="text"
                                             name="phone"
                                             value={formData.phone}
                                             onChange={handleInputChange}
                                             disabled={!isEditing}
                                             placeholder="Teléfono"
-                                            className='text-gray-500'
+                                            className="text-gray-500"
                                         />
                                     </div>
 
@@ -358,40 +457,46 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                                 onClick={togglePasswordFields}
                                                 variant="outline"
                                                 size="sm"
-                                                className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                                                className={cn(
+                                                    "text-blue-600 border-blue-300 hover:bg-blue-50 transition-all duration-200",
+                                                    "hover:shadow-md transform hover:scale-105 focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 cursor-pointer"
+                                                )}
                                                 disabled={!isEditing}
                                             >
                                                 {showPasswordFields ? 'Cancelar cambio de contraseña' : 'Cambiar contraseña'}
                                             </Button>
 
                                             {showPasswordFields && (
-                                                <div className="space-y-3 mt-3">
-                                                    <Input
-                                                        type="password"
-                                                        name="password"
+                                                <div className="space-y-4 mt-4 animate-in slide-in-from-top-3 duration-300">
+                                                    <PasswordInput
                                                         value={formData.password}
-                                                        onChange={handleInputChange}
+                                                        onChange={(e) => handleInputChange(e)}
                                                         placeholder="Contraseña actual"
-                                                        className='text-gray-500'
+                                                        showPassword={showCurrentPassword}
+                                                        onTogglePassword={() => setShowCurrentPassword(!showCurrentPassword)}
+                                                        disabled={!isEditing}
+                                                        icon={Lock}
                                                     />
-                                                    <Input
-                                                        type="password"
-                                                        name="newPassword"
+                                                    <PasswordInput
                                                         value={formData.newPassword}
-                                                        onChange={handleInputChange}
+                                                        onChange={(e) => handleInputChange(e)}
                                                         placeholder="Nueva contraseña"
-                                                        className='text-gray-500'
+                                                        showPassword={showNewPassword}
+                                                        onTogglePassword={() => setShowNewPassword(!showNewPassword)}
+                                                        disabled={!isEditing}
+                                                        icon={Key}
                                                     />
-                                                    <Input
-                                                        type="password"
-                                                        name="confirmPassword"
+                                                    <PasswordInput
                                                         value={formData.confirmPassword}
-                                                        onChange={handleInputChange}
+                                                        onChange={(e) => handleInputChange(e)}
                                                         placeholder="Confirmar nueva contraseña"
-                                                        className='text-gray-500'
+                                                        showPassword={showConfirmPassword}
+                                                        onTogglePassword={() => setShowConfirmPassword(!showConfirmPassword)}
+                                                        disabled={!isEditing}
+                                                        icon={Key}
                                                     />
                                                     {passwordError && (
-                                                        <p className="text-red-500 text-sm">{passwordError}</p>
+                                                        <ErrorMessage message={passwordError} />
                                                     )}
                                                 </div>
                                             )}
@@ -405,7 +510,8 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                         <label className="block text-sm font-bold text-gray-700 mb-2">
                                             Correo Electrónico
                                         </label>
-                                        <Input
+                                        <InputWithIcon
+                                            icon={Mail}
                                             type="email"
                                             name="email"
                                             value={formData.email}
@@ -421,14 +527,15 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                         <label className="block text-sm font-bold text-gray-700 mb-2">
                                             Dirección
                                         </label>
-                                        <Input
+                                        <InputWithIcon
+                                            icon={MapPin}
                                             type="text"
                                             name="address"
                                             value={formData.address}
                                             onChange={handleInputChange}
                                             disabled={!isEditing}
                                             placeholder="Dirección"
-                                            className='text-gray-500'
+                                            className="text-gray-500"
                                         />
                                     </div>
                                 </div>
@@ -466,7 +573,10 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                         {!showSecondaryPhoneInput ? (
                                             <Button
                                                 onClick={() => setShowSecondaryPhoneInput(true)}
-                                                className="w-auto bg-blue-100 text-blue-700 hover:bg-blue-200"
+                                                className={cn(
+                                                    "w-auto bg-blue-100 text-blue-700 hover:bg-blue-200 transition-all duration-200",
+                                                    "hover:shadow-md transform hover:scale-105 focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"
+                                                )}
                                                 disabled={!isEditing}
                                             >
                                                 <Plus className="w-4 h-4" />
@@ -474,7 +584,8 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                             </Button>
                                         ) : (
                                             <div className="space-y-3">
-                                                <Input
+                                                <InputWithIcon
+                                                    icon={Phone}
                                                     type="text"
                                                     value={secondaryPhone}
                                                     onChange={(e) => setSecondaryPhone(e.target.value)}
@@ -489,12 +600,19 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                                                         }}
                                                         variant="outline"
                                                         size="sm"
+                                                        className={cn(
+                                                            "transition-all duration-200 hover:shadow-md transform hover:scale-105",
+                                                            "focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 cursor-pointer"
+                                                        )}
                                                     >
                                                         Cancelar
                                                     </Button>
                                                     <Button
                                                         onClick={handleSave}
-                                                        className="bg-blue-900 hover:bg-blue-800 text-white"
+                                                        className={cn(
+                                                            "bg-blue-900 hover:bg-blue-800 text-white transition-all duration-200",
+                                                            "hover:shadow-lg transform hover:scale-105 focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 cursor-pointer"
+                                                        )}
                                                         size="sm"
                                                     >
                                                         Guardar teléfono
@@ -513,7 +631,10 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                         <Button
                             onClick={onClose}
                             variant="destructive"
-                            className="bg-red-500 hover:bg-red-600 text-white pointer-cursor px-8"
+                            className={cn(
+                                "bg-red-500 hover:bg-red-600 text-white pointer-cursor px-8 transition-all duration-200 hover:shadow-lg transform hover:scale-105",
+                                "focus:ring-2 focus:ring-red-400 focus:ring-offset-2 cursor-pointer"
+                            )}
                         >
                             Cerrar
                         </Button>
@@ -521,9 +642,22 @@ export default function PerfilUsuarioForm({ isOpen, onClose, user }: PerfilUsuar
                         {isEditing && (
                             <Button
                                 onClick={handleSave}
-                                className="bg-blue-900 hover:bg-blue-800 text-white px-8"
+                                disabled={loading}
+                                className={cn(
+                                    "bg-blue-900 hover:bg-blue-800 text-white px-8 transition-all duration-200",
+                                    loading && "opacity-50 cursor-not-allowed",
+                                    !loading && "hover:shadow-lg transform hover:scale-105",
+                                    "focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 cursor-pointer"
+                                )}
                             >
-                                Guardar
+                                {loading ? (
+                                    <div className="flex items-center space-x-2">
+                                        <Loader2 className="animate-spin" size={16} />
+                                        <span>Guardando...</span>
+                                    </div>
+                                ) : (
+                                    'Guardar'
+                                )}
                             </Button>
                         )}
                     </DialogFooter>

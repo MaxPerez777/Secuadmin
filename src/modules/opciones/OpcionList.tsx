@@ -541,7 +541,7 @@ export default function OpcionList() {
           <div className="relative w-[300px]">
             <Input
               placeholder={!modulo ? "Selecciona un módulo para buscar" : "Buscar opciones..."}
-              className={`pl-10 border rounded-md text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-black ${!modulo ? 'border-gray-300 bg-gray-50' : 'border-gray-400'}`}
+              className={`pl-10 border rounded-md text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-200 text-black transition-all duration-200 hover:border-orange-400 ${!modulo ? 'border-gray-300 bg-gray-50' : 'border-gray-400 hover:shadow-sm'}`}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               disabled={!modulo}

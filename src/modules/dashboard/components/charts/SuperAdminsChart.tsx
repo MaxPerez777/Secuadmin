@@ -13,6 +13,13 @@ interface UsersStats {
   total: number;
 }
 
+const COLORS = {
+  usuarios: '#3B82F6',
+  admins: '#10B981',
+  usuariosList: '#050B3D',
+  adminsList: '#2C369E'
+};
+
 const SuperAdminsChart = () => {
   const [stats, setStats] = useState<UsersStats>({ 
     usuariosActivos: 0, 
@@ -41,7 +48,7 @@ const SuperAdminsChart = () => {
     datasets: [
       {
         data: [stats.usuariosActivos, stats.adminsActivos],
-        backgroundColor: ['#FC8B4C', '#313A71'],
+        backgroundColor: [COLORS.usuarios, COLORS.admins],
         borderWidth: 0,
         cutout: '70%',
       },
@@ -49,35 +56,32 @@ const SuperAdminsChart = () => {
   };
 
   const options = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: {
-      position: 'right' as const,
-      labels: {
-        color: '#000',
-        font: {
-          weight: 'normal' as const, // Asegurando que sea un valor literal
-        },
-        boxWidth: 10,
-        padding: 15,
-        usePointStyle: true,
-        pointStyle: 'circle',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false // Ocultamos la leyenda de Chart.js para usar nuestra propia leyenda
       },
-    },
-    tooltip: {
-      callbacks: {
-        label: function(context: any) {
-          const label = context.label || '';
-          const value = context.raw || 0;
-          const total = context.dataset.data.reduce((a: number, b: number) => a + b, 0);
-          const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
-          return `${label}: ${value} (${percentage}%)`;
+      tooltip: {
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        titleColor: '#1f2937',
+        bodyColor: '#4b5563',
+        borderColor: '#e5e7eb',
+        borderWidth: 1,
+        cornerRadius: 8,
+        padding: 12,
+        callbacks: {
+          label: function(context: any) {
+            const label = context.label || '';
+            const value = context.raw || 0;
+            const total = context.dataset.data.reduce((a: number, b: number) => a + b, 0);
+            const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+            return `${label}: ${value} (${percentage}%)`;
+          }
         }
       }
-    }
-  },
-};
+    },
+  };
 
   if (isLoading) {
     return (
@@ -88,23 +92,51 @@ const SuperAdminsChart = () => {
   }
 
   return (
-    <div className="h-full w-full flex flex-col sm:flex-row items-center justify-center gap-4 p-2">
-      <div className="w-full sm:w-1/2 max-w-[200px]">
-        <Doughnut data={data} options={options} />
-      </div>
-      <div className="w-full sm:w-1/2 space-y-2">
-        <div className="mb-2 flex items-center">
-          <div className="w-3 h-3 bg-[#050B3D] rounded-full mr-2"></div>
-          <span className="text-sm text-black">Usuarios: {stats.usuariosActivos}</span>
+    <div className="h-full w-full flex items-center justify-center p-4 pl-0">
+      <div className="relative w-full max-w-md flex items-center justify-between gap-4">
+        {/* Información a la izquierda */}
+        <div className="flex-1 min-w-[280px]">
+          {/* Leyenda personalizada con glassmorphism */}
+          <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-gray-200/30">
+            <div className="space-y-3">
+              <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/20 transition-colors cursor-pointer">
+                <div 
+                  className="w-4 h-4 rounded-full" 
+                  style={{ backgroundColor: COLORS.usuarios }}
+                />
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">Usuarios</p>
+                  <p className="text-xs text-gray-600">{stats.usuariosActivos}</p>
+                </div>
+              </div>
+              <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/20 transition-colors cursor-pointer">
+                <div 
+                  className="w-4 h-4 rounded-full" 
+                  style={{ backgroundColor: COLORS.admins }}
+                />
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">Administradores</p>
+                  <p className="text-xs text-gray-600">{stats.adminsActivos}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Información adicional */}
+          <div className="mt-3">
+            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-3 border border-gray-200/30">
+              <p className="text-lg font-bold text-gray-900">Total: {stats.total}</p>
+              <p className="text-xs text-gray-500 mt-1">Datos actualizados en tiempo real</p>
+              <p className="text-xs text-gray-400 mt-1">Última actualización: {new Date().toLocaleString('es-ES')}</p>
+            </div>
+          </div>
         </div>
-        <div className="flex items-center">
-          <div className="w-3 h-3 bg-[#2C369E] rounded-full mr-2"></div>
-          <span className="text-sm text-black">Administradores: {stats.adminsActivos}</span>
-        </div>
-        <div className="mt-4 pt-2 border-t border-gray-200">
-          <p className="text-sm text-black">Total: {stats.total}</p>
-          <p className="text-xs text-gray-500 mt-2">Datos actualizados en tiempo real</p> 
-          <p className="text-xs text-gray-400 mt-1">Última actualización: {new Date().toLocaleString('es-ES')}</p>
+
+        {/* Gráfico a la derecha */}
+        <div className="flex shrink-0">
+          <div className="w-[220px] h-[160px]">
+            <Doughnut data={data} options={options} />
+          </div>
         </div>
       </div>
     </div>

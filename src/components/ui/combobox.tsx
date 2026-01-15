@@ -59,14 +59,14 @@ export function Combobox({
     }
     
     return (
-        <div className="relative w-full mt-2">
+        <div className="relative w-full mt-2 border-none">
             <DropdownList
                 data={transformedOptions}
                 value={selectedOption}
                 onChange={handleChange}
                 disabled={disabled}
                 placeholder={placeholder}
-                className="text-gray-500 placeholder:text-gray-500"
+                className="h-10 md:h-12 text-gray-700 placeholder:text-gray-500 border-gray-300 border-none"
                 textField="text"
                 dataKey="value"
                 messages={{

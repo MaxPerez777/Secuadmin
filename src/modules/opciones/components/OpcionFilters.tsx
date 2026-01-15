@@ -1,6 +1,7 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Search } from "lucide-react";
 
 interface Props {
@@ -52,60 +53,58 @@ export function OpcionFilters({
     <div className="flex flex-wrap items-end gap-4 justify-end">
       <div className="w-[260px]">
         <label className="block text-sm font-medium text-gray-700 mb-1">Empresa</label>
-        <select
-          className="h-10 w-full rounded-md border border-black bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+        <Select
+          className="h-10 w-full cursor-pointer"
+          options={[
+            { value: "", label: "Selecciona una empresa" },
+            ...empresas.map((e) => ({
+              value: e.idEmpresa.toString(),
+              label: e.razonSocial
+            }))
+          ]}
           value={selectedEmpresa}
-          onChange={(e) => handleEmpresaChange(e.target.value)}
-        >
-          <option value="">Selecciona una empresa</option>
-          {empresas.map((e) => (
-            <option key={e.idEmpresa} value={e.idEmpresa}>
-              {e.razonSocial}
-            </option>
-          ))}
-        </select>
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleEmpresaChange(e.target.value)}
+        />
       </div>
 
       <div className="w-[250px]">
         <label className="block text-sm font-medium text-gray-700 mb-1">Sistema</label>
-        <select
-          className="h-10 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:bg-gray-50"
+        <Select
+          className="h-10 w-full cursor-pointer"
+          options={[
+            { 
+              value: "",
+              label: !selectedEmpresa ? "Primero selecciona empresa" : "Selecciona sistema"
+            },
+            ...sistemas.map((s) => ({
+              value: s.idSistema.toString(),
+              label: s.nombre
+            }))
+          ]}
           value={selectedSistema}
-          onChange={(e) => handleSistemaChange(e.target.value)}
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleSistemaChange(e.target.value)}
           disabled={!selectedEmpresa}
-        >
-          <option value="">
-            {!selectedEmpresa
-              ? "Primero selecciona empresa"
-              : "Selecciona sistema"}
-          </option>
-          {sistemas.map((s) => (
-            <option key={s.idSistema} value={s.idSistema}>
-              {s.nombre}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <div className="w-[250px]">
         <label className="block text-sm font-medium text-gray-700 mb-1">Modulos</label>
-        <select
-          className="h-10 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:bg-gray-50"
+        <Select
+          className="h-10 w-full cursor-pointer"
+          options={[
+            { 
+              value: "",
+              label: !selectedSistema ? "Primero selecciona sistema" : "Selecciona módulo"
+            },
+            ...modulos.map((m) => ({
+              value: m.modulos_id.toString(),
+              label: m.nombre
+            }))
+          ]}
           value={selectedModulo}
-          onChange={(e) => handleModuloChange(e.target.value)}
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleModuloChange(e.target.value)}
           disabled={!selectedSistema}
-        >
-          <option value="">
-            {!selectedSistema
-              ? "Primero selecciona sistema"
-              : "Selecciona módulo"}
-          </option>
-          {modulos.map((m) => (
-            <option key={m.modulos_id} value={m.modulos_id}>
-              {m.nombre}
-            </option>
-          ))}
-        </select>
+        />
       </div>
     </div>
   );

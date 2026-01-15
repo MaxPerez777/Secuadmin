@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import SuperAdminsChart from "./components/charts/SuperAdminsChart";
 import SystemUsageChart from "./components/charts/SystemUsageChart";
-import LocationChart from "./components/charts/LocationChart";
+import DepartamentosChart from "./components/charts/DepartamentosChart";
 import UsersOnlineList from "./components/users/UsersOnlineList";
 import { Distrito } from '../../types/distritos';
 import dashboardService from './services/apiDashboard';
@@ -86,11 +86,7 @@ export function DashboardList() {
             Localización
           </h2>
           <div className="h-64 sm:h-72 bg-gray-50 rounded-lg p-2">
-            <LocationChart 
-              data={locationData}
-              isLoading={isLoading}
-              error={error}
-            />
+            <DepartamentosChart />
           </div>
         </div>
       </div>

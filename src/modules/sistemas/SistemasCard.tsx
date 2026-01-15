@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
-import { Select } from "@/components/ui/select"
+import { Select } from "@/components/ui/select";
 import { Button } from '@/components/ui/button';
 import { NavigationOff } from "lucide-react";
 
@@ -258,7 +258,7 @@ export default function SistemaList() {
               Empresa
             </label>
             <Select
-              className="w-full"
+              className="w-full cursor-pointer"
               options={empresas.map(e => ({
                 value: e.idEmpresa.toString(),
                 label: e.razonSocial
