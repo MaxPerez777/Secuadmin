@@ -1,0 +1,13 @@
+services:
+  secuadmin-frontend:
+    image: secuadmin-front:1.0
+    container_name: secuadmin-frontend
+    ports:
+      - "3000:3000"  # 80 dentro del contenedor, 3000 host
+    restart: always
+    networks:
+      - sass_code_net
+
+networks:
+  sass_code_net:
+    external: true

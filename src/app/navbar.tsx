@@ -49,8 +49,10 @@ export default function Navbar() {
                 const sistemasResponse = await getSistemas(1, 1000);
                 const sistemasData = sistemasResponse.data || [];
 
-                // 2. Encontrar el sistema secuAdmin (ID 49 según tu lista)
-                const secuAdminSistema = sistemasData.find((s: any) => s.idSistema === 49);
+                // 2. Encontrar el sistema secuAdmin por nombre (más flexible que por ID)
+                const secuAdminSistema = sistemasData.find((s: any) => 
+                    s.nombre?.toLowerCase().includes('secuadmin')
+                );
 
                 if (secuAdminSistema) {
                     // 3. Cargar las relaciones empresa-sistema-módulo para secuAdmin
@@ -58,13 +60,13 @@ export default function Navbar() {
                     const relaciones = relacionesResponse.data || [];
 
                     // 4. Obtener los IDs de los módulos asignados a secuAdmin
-                    const relacionesFiltradas = relaciones.filter((rel: any) => String(rel.idSistema) === String(49));
+                    const relacionesFiltradas = relaciones.filter((rel: any) => String(rel.idSistema) === String(secuAdminSistema.idSistema));
                     
                     const modulosIdsAsignados = relacionesFiltradas
                         .map((rel: any) => String(rel.idModulo || rel.id_modulo).trim());
 
                     // 5. Cargar opciones directamente de secuAdmin
-                    const opcionesSecuAdmin = await getOpcionesPorSistema(49);
+                    const opcionesSecuAdmin = await getOpcionesPorSistema(secuAdminSistema.idSistema);
 
                     // 6. Filtrar solo opciones con ruta válida y crear menús independientes
                     const opcionesFiltradas = opcionesSecuAdmin
@@ -79,7 +81,6 @@ export default function Navbar() {
                             isModulo: true,
                             moduloId: opcion.idOpcion
                         }));
-
                     // 7. Crear menús independientes
                     const menuItemsIndependientes = [
                         ...baseMenuItems,
