@@ -1,8 +1,5 @@
 import { Empresa } from "@/types/empresas"
 
-
-
-
 const handleApiResponse = async (response: Response) => {
     const responseText = await response.text();
     console.log('Respuesta del servidor:', responseText);

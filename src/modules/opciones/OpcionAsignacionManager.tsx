@@ -11,6 +11,7 @@ import { Checkbox } from "@mui/material";
 import EntityForm from "@/components/form/EntityForm";
 import FormFieldWrapper from "@/components/form/FormFieldWrapper";
 import { toast } from "@/components/ui/use-toast";
+import IconSelector from "@/components/ui/IconSelector";
 
 // Schema para crear opción y asignación en un solo paso
 const opcionAsignacionSchema = z.object({
@@ -142,11 +143,10 @@ export function OpcionAsignacionManager({
                 </FormFieldWrapper>
 
                 <FormFieldWrapper name="icono" control={form.control} label="Icono">
-                  <Input
-                    type="text"
-                    className="w-full max-w-xs h-10 md:h-12 rounded-md border bg-background px-3 text-sm md:text-base"
-                    placeholder="Ej: users"
-                    {...form.register("icono")}
+                  <IconSelector
+                    value={form.watch("icono")}
+                    onChange={(value) => form.setValue("icono", value)}
+                    placeholder="Seleccionar ícono"
                   />
                 </FormFieldWrapper>
               </div>
